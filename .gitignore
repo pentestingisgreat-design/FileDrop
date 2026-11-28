@@ -1,0 +1,9 @@
+/target/
+/toolchain/
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/local.properties
+*.swp
+.idea/
+.vscode/
