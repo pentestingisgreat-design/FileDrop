@@ -1,0 +1,41 @@
+# FileDrop example configuration
+# Copy to ~/.config/filedrop/config.toml and adjust the paths for your user.
+# Paths must be absolute. The filesystem root "/" is not a valid destination.
+# Restart FileDrop after changing network or path settings.
+
+downloads_dir = "/home/alice/Downloads"
+receive_dir = "/home/alice/FileDrop"
+
+# Leave empty/omitted to auto-select the first private IPv4 interface.
+# network_interface = "wlan0"
+
+listen_port = 45998
+discovery_port = 45999
+
+# 0 means unlimited. When both are set, max_file_size_mb <= max_session_size_mb.
+max_file_size_mb = 0
+max_session_size_mb = 0
+
+max_concurrent_incoming = 8
+auth_attempts_per_minute = 5
+pair_code_ttl_secs = 300
+
+# Ask before the organizer moves files. Automatic reorganization never happens.
+require_confirmation = true
+
+log_level = "info"
+log_to_file = true
+
+[organizer]
+large_file_threshold_mb = 500
+scan_subdirectories = false
+
+[organizer.categories]
+Archives = ["zip", "tar", "gz", "tgz", "bz2", "xz", "7z", "rar", "zst", "lz4", "iso", "cab"]
+Audio = ["mp3", "flac", "wav", "ogg", "opus", "m4a", "aac", "wma", "aiff", "mid", "midi"]
+Code = ["rs", "py", "js", "ts", "jsx", "tsx", "c", "h", "cpp", "hpp", "go", "java", "rb", "php", "sh", "bash", "zsh", "fish", "json", "yaml", "yml", "toml", "xml", "html", "css", "scss", "sql", "lua", "pl", "swift", "kt", "patch", "diff"]
+Documents = ["pdf", "doc", "docx", "odt", "rtf", "txt", "md", "markdown", "epub", "mobi", "tex", "csv", "xls", "xlsx", "ods", "ppt", "pptx", "odp"]
+Images = ["jpg", "jpeg", "png", "gif", "webp", "svg", "bmp", "tiff", "tif", "heic", "avif", "ico", "raw", "cr2", "nef"]
+Installers = ["deb", "rpm", "appimage", "exe", "msi", "apk", "flatpak", "snap", "pkg", "run", "dmg"]
+Other = []
+Videos = ["mp4", "mkv", "avi", "mov", "webm", "m4v", "flv", "wmv", "mpeg", "mpg", "3gp"]
