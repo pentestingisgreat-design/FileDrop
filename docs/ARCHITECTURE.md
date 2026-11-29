@@ -1,8 +1,10 @@
 # Architecture
 
-FileDrop is a single Rust binary with a library crate (`filedrop`) that exposes
-the application modules and a thin `main.rs` CLI wrapper. Tests exercise the
-library directly.
+The Linux application is a single Rust binary with a library crate (`filedrop`)
+that exposes the application modules and a thin `main.rs` CLI wrapper. Tests and
+the interop harness exercise the library directly. The Android application is a
+separate Kotlin/Compose project that implements the same wire protocol; see
+[Cross-platform architecture](#cross-platform-architecture) below.
 
 ## Module map
 
@@ -144,6 +146,66 @@ references the move it restored.
 - Receiver approval is the human authorization boundary for each session.
 - The organizer operates only on the configured Downloads tree and only on regular
   files; it cannot delete.
+
+## Cross-platform architecture
+
+The product deliberately has two native implementations rather than a shared
+runtime. The stable boundary is the wire protocol documented in
+[PROTOCOL.md](PROTOCOL.md), not shared source code.
+
+### Android module map
+
+```
+android/app/src/main/java/com/filedrop/app/
+  core/          protocol DTOs, path/crypto utilities, TLS identity (PKCS#12)
+  data/          settings, history, SAF selection, TransferRepository
+  net/           SSLServerSocket HTTP receiver, pinned OkHttp client, UDP discovery
+  security/      PairingManager (codes, tokens, rate limits)
+  transfer/      ReceiverState and verified placement
+  service/       foreground dataSync receiver + notifications
+  organizer/     SAF scan/plan/move/undo + persisted journal
+  ui/            Compose theme/components/ViewModel/screens
+```
+
+One `AppViewModel` observes a repository singleton created in
+`FileDropApplication`. Network and disk work run on IO dispatchers. The receiver
+uses a deliberately small HTTP/1.1 parser: one request per TLS connection, a
+required `Content-Length`, bounded JSON bodies, local-source checks before
+parsing, and explicit state transitions guarded per session.
+
+Android-specific design decisions:
+
+- **OkHttp with a custom TrustManager** pins the leaf certificate. Hostname
+  verification is intentionally bypassed because the pin is the identity;
+  manual connections show the fingerprint before trust.
+- **Minimal `SSLServerSocket` server** instead of an embedded server framework.
+  This keeps the APK small and the parsing surface auditable, at the cost of
+  supporting only the six protocol routes.
+- **BouncyCastle certificate generation** runs once per install. Android's
+  built-in provider is also named `BC`, so the application passes the bundled
+  provider instance directly rather than resolving by name.
+- **Foreground dataSync service** keeps discovery and the receiver alive within
+  Android background limits; it updates a low-importance notification.
+- **SAF everywhere**: sending, folder selection, received-file access, and the
+  organizer use user-granted document URIs. The receiver writes only to its own
+  app-specific external Downloads directory.
+- **Collision handling** uses a numbered name before creating a destination; the
+  server never opens an existing path for writing.
+
+### Shared contracts
+
+| Contract | Linux | Android |
+|----------|-------|---------|
+| Discovery JSON | `DiscoveryReply` | `DiscoveryReply` |
+| Pairing/code policy | `security/pairing.rs` | `security/PairingManager.kt` |
+| Control/upload API | `network/server.rs` | `net/TransferServer.kt` |
+| Client | `network/client.rs` | `net/TransferClient.kt` |
+| Manifest/SHA-256 | `transfer/manifest.rs` | `data/Selection.kt` + repository |
+| Placement | `security/paths.rs` | `ReceiverState.placeFile` |
+| Session states | `SessionStatus` | `SessionState` |
+
+The Android app and Linux app were tested against each other in both directions;
+see [COMPATIBILITY.md](COMPATIBILITY.md).
 
 ## Testing strategy
 

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="filedrop_background">#0B1116</color>
+    <color name="filedrop_primary">#35D6C4</color>
+    <color name="filedrop_secondary">#5AA9FF</color>
+    <color name="filedrop_surface">#131C23</color>
+</resources>

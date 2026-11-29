@@ -1,11 +1,17 @@
 # FileDrop
 
-**A keyboard-driven local network file transfer and Downloads organizer for Linux.**
+**Secure local-network file transfer and Downloads organization for Linux and Android.**
 
-FileDrop is a single, self-contained terminal application. It sends files, folders and
-multiple selections to another FileDrop device on your LAN over an authenticated,
-certificate-pinned TLS connection, and it helps you organize your Downloads folder
-without automatically deleting or moving anything.
+FileDrop is one product in two native applications: a keyboard-driven Rust TUI for
+Linux and a Kotlin/Jetpack Compose app for Android. They speak one documented,
+certificate-pinned TLS protocol to send files, folders, and multiple selections
+directly over the LAN — no cloud, no account, no silent overwrites. Both also
+organize Downloads without deleting anything.
+
+- Linux binary: Rust + Ratatui + Tokio.
+- Android APK: Kotlin + Compose + Material 3, minimum Android 8.0 (API 26).
+- Shared protocol: [docs/PROTOCOL.md](docs/PROTOCOL.md).
+- Verified interoperability: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ```
   FileDrop v1.0.0  workstation  ● receiving on 192.168.1.20:45998
@@ -68,11 +74,23 @@ resizing. No mouse is required.
 
 ## Requirements
 
+**Linux**
+
 - Linux (developed and tested on Arch Linux; any glibc Linux should work).
 - Rust 1.85 or newer (stable).
 - A terminal. No runtime libraries beyond glibc are required: TLS is provided by
   Rustls, so there is no OpenSSL dependency.
-- Both devices on the same local network for discovery.
+
+**Android**
+
+- Android 8.0 (API 26) or newer; target SDK 35.
+- The installable APK in `android/app/build/outputs/apk/` (or the copy in
+  `android/dist/` when present). No Play Store account is required.
+- Camera optional for QR pairing; notifications optional for status.
+
+Both devices must be able to reach each other on the local network. Automatic
+UDP discovery helps but is not required: Android supports QR and manual address
+entry.
 
 ## Installation on Arch Linux
 
@@ -125,7 +143,19 @@ sudo ufw allow from 192.168.1.0/24 to any port 45999 proto udp
 sudo ufw allow from 192.168.1.0/24 to any port 45998 proto tcp
 ```
 
-## Quick start
+## Android
+
+```bash
+cd android
+./gradlew :app:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Open FileDrop, keep the receiver on, and use **Send → Scan QR** or **Enter
+address** on the other phone/computer. See the [Android README](android/README.md)
+for permissions, storage, architecture, and release notes.
+
+## Quick start (Linux ↔ Linux)
 
 On both machines, start `filedrop` and open **Receive Files** on the receiving
 machine to display its pairing code.
@@ -140,6 +170,17 @@ machine to display its pairing code.
 
 Received files are placed in `~/FileDrop` by default. See
 [Usage](docs/USAGE.md) for a full walkthrough.
+
+### Android ↔ Linux
+
+1. Linux: open **Receive Files**; note the code and the LAN address/port.
+2. Android: **Send → Enter address**, enter the Linux address and port 45998,
+   compare the certificate fingerprint, then enter the pairing code.
+3. Android: add files or a folder and send; Linux approves the request.
+
+In the other direction, show the Android QR code under **Receive** and scan it
+from another Android device. Linux-to-Android uses the same protocol; Linux's TUI
+currently discovers Android over UDP rather than accepting a manual address.
 
 ## Downloads Organizer
 
@@ -195,6 +236,10 @@ in-app help overlay.
 
 ## Documentation
 
+- [Protocol specification](docs/PROTOCOL.md)
+- [Compatibility matrix](docs/COMPATIBILITY.md)
+- [Testing evidence](docs/TESTING.md)
+- [Android application](android/README.md)
 - [Usage guide](docs/USAGE.md)
 - [Keyboard reference](docs/KEYBINDINGS.md)
 - [Configuration reference](docs/CONFIGURATION.md)
@@ -217,17 +262,39 @@ limiting, TLS identity handling, and end-to-end HTTPS transfers on loopback
 (authentication, approval, integrity failure, collision safety, cancellation).
 Tests use temporary directories and never touch a real Downloads folder.
 
+Android verification:
+
+```bash
+cd android
+./gradlew :app:testDebugUnitTest :app:assembleDebug
+./gradlew :app:assembleDebugAndroidTest
+adb shell am instrument -w \
+  -e class 'com.filedrop.app.InteropTest#selfInterop' \
+  com.filedrop.app.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+Real Android→Linux and Linux→Android transfers were also exercised against the
+production Rust stack. Exact commands, outputs, and untested combinations are in
+[Testing](docs/TESTING.md) and [Compatibility](docs/COMPATIBILITY.md).
+
 ## Limitations
 
-- Discovery is LAN-only and IPv4-based; there is no manual host entry yet.
+- Two-device Android↔Android was not completed in this environment (the host
+  could not run two API-35 emulators); same-device loopback passed.
+- Linux still uses automatic discovery only; Android has QR and manual address
+  pairing. Linux manual-address/TOFU entry is the next networking feature.
 - Both devices must run FileDrop; transfers cannot be resumed after an
   interruption.
 - The receiver must be running and online to approve a transfer.
-- Pairing is per run/session; tokens are kept in memory and expire after one hour.
+- Pairing is per app process/session; tokens are kept in memory and expire after
+  one hour. Restarting the receiver requires pairing again.
 - No bandwidth throttling or compression.
-- One instance per host by default (fixed default ports).
-- Linux only; the TUI is keyboard-only by design.
-- History and logs are stored in plain text on disk.
+- One Linux instance per host by default (fixed default ports).
+- Windows and macOS clients are not implemented; the protocol is documented for
+  future ports.
+- History and logs are stored in plain text in each app's private data.
+- The Android release APK in this repository is debug-key signed for installation
+  testing, not for store distribution.
 
 ## License
 
