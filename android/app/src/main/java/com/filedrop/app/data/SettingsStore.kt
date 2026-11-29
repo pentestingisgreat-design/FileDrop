@@ -17,6 +17,8 @@ data class AppSettings(
     val theme: ThemeMode,
     val receiverEnabled: Boolean,
     val organizerTreeUri: String?,
+    /** SAF folder incoming files are placed in; null means Downloads/FileDrop. */
+    val receiveTreeUri: String?,
 )
 
 class SettingsStore(context: Context) {
@@ -35,6 +37,7 @@ class SettingsStore(context: Context) {
             }.getOrDefault(ThemeMode.SYSTEM),
             receiverEnabled = prefs.getBoolean("receiver_enabled", true),
             organizerTreeUri = prefs.getString("organizer_tree_uri", null),
+            receiveTreeUri = prefs.getString("receive_tree_uri", null),
         )
     }
 
@@ -64,5 +67,10 @@ class SettingsStore(context: Context) {
     fun setOrganizerTreeUri(uri: String?) {
         prefs.edit().putString("organizer_tree_uri", uri).apply()
         _settings.value = _settings.value.copy(organizerTreeUri = uri)
+    }
+
+    fun setReceiveTreeUri(uri: String?) {
+        prefs.edit().putString("receive_tree_uri", uri).apply()
+        _settings.value = _settings.value.copy(receiveTreeUri = uri)
     }
 }

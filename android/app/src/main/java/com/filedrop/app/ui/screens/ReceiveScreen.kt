@@ -1,5 +1,8 @@
 package com.filedrop.app.ui.screens
 
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -172,30 +175,38 @@ fun ReceiveScreen(vm: AppViewModel) {
             SectionLabel("Received files")
         }
         item {
+            val receiveLabel by produceState(initialValue = "", key1 = settings.receiveTreeUri) {
+                value = vm.receiveFolderLabel()
+            }
+            val destination = when {
+                settings.receiveTreeUri != null -> receiveLabel.ifEmpty { "Selected folder" }
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> "Downloads/FileDrop"
+                else -> "Android/data/com.filedrop.app/files/Download/FileDrop"
+            }
+            val receivePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+                uri?.let(vm::setReceiveTreeUri)
+            }
             InfoCard {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Folder, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("App storage", style = MaterialTheme.typography.titleMedium)
+                            Text("Receive folder", style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "Android/data/com.filedrop.app/files/Download/FileDrop",
+                                destination,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        TextButton(
-                            onClick = {
-                                clipboard.setText(AnnotatedString("Android/data/com.filedrop.app/files/Download/FileDrop"))
-                            },
-                        ) {
-                            Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                        TextButton(onClick = { receivePicker.launch(null) }) { Text("Change") }
+                        TextButton(onClick = { clipboard.setText(AnnotatedString(destination)) }) {
+                            Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy folder", modifier = Modifier.size(16.dp))
                         }
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "Files are placed only after SHA-256 verification. Existing names are never overwritten.",
+                        "Files are placed only after SHA-256 verification and are never overwritten. Pick any folder you can write to; received subfolders are recreated inside it.",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -216,6 +227,13 @@ fun ReceiveScreen(vm: AppViewModel) {
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        session.savedTo?.let {
+                            Text(
+                                "Saved to $it",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                     }
                     StatusPill(session.status.display)
                 }

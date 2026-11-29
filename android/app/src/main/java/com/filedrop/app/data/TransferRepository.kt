@@ -81,6 +81,9 @@ class TransferRepository(
         port = { settingsStore.settings.value.listenPort },
         fingerprint = identity.fingerprint,
         history = history,
+        receiveTree = {
+            settingsStore.settings.value.receiveTreeUri?.let(android.net.Uri::parse)
+        },
     )
     private val server = TransferServer(
         state = receiver,

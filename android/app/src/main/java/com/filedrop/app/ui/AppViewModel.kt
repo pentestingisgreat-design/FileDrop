@@ -1,6 +1,7 @@
 package com.filedrop.app.ui
 
 import android.app.Application
+import android.content.Intent
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.AndroidViewModel
@@ -176,6 +177,29 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setTheme(mode: ThemeMode) = settingsStore.updateTheme(mode)
+
+    /** Persist the receive folder and the write grant that comes with the picker. */
+    fun setReceiveTreeUri(uri: Uri?) {
+        if (uri != null) {
+            runCatching {
+                getApplication<Application>().contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            }
+        }
+        settingsStore.setReceiveTreeUri(uri?.toString())
+    }
+
+    /** Name of the folder received files land in, for display. */
+    suspend fun receiveFolderLabel(): String {
+        val uri = settingsStore.settings.value.receiveTreeUri?.let(Uri::parse)
+            ?: return com.filedrop.app.transfer.ReceivedStorage.DEFAULT_LABEL
+        return withContext(Dispatchers.IO) {
+            runCatching { DocumentFile.fromTreeUri(getApplication(), uri)?.name }.getOrNull()
+                ?: com.filedrop.app.transfer.ReceivedStorage.DEFAULT_LABEL
+        }
+    }
 
     fun setReceiverEnabled(enabled: Boolean) {
         settingsStore.setReceiverEnabled(enabled)

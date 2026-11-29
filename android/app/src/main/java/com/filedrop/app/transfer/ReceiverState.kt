@@ -1,7 +1,7 @@
 package com.filedrop.app.transfer
 
 import android.content.Context
-import android.os.Environment
+import android.net.Uri
 import android.os.SystemClock
 import com.filedrop.app.core.ManifestFile
 import com.filedrop.app.core.Protocol
@@ -9,7 +9,6 @@ import com.filedrop.app.core.SessionState
 import com.filedrop.app.core.UploadResponse
 import com.filedrop.app.core.isValidFingerprint
 import com.filedrop.app.core.sanitizeRelativePath
-import com.filedrop.app.core.uniqueName
 import com.filedrop.app.data.HistoryEntry
 import com.filedrop.app.data.HistoryStore
 import com.filedrop.app.security.PairingInfo
@@ -35,6 +34,7 @@ data class IncomingSessionUi(
     val totalBytes: Long,
     val currentFile: String? = null,
     val error: String? = null,
+    val savedTo: String? = null,
     val createdAt: Long = System.currentTimeMillis(),
 )
 
@@ -58,6 +58,7 @@ class IncomingSession(
     @Volatile var completedBytes: Long = 0
     @Volatile var currentFile: String? = null
     @Volatile var error: String? = null
+    @Volatile var savedTo: String? = null
     @Volatile var activeUpload: Boolean = false
     val received = BooleanArray(files.size)
     val cancel = AtomicBoolean(false)
@@ -75,13 +76,15 @@ class IncomingSession(
         totalBytes = totalBytes,
         currentFile = currentFile,
         error = error,
+        savedTo = savedTo,
         createdAt = createdAt,
     )
 }
 
 /**
  * Receiver-side session store shared by the HTTPS server and Compose UI.
- * All filesystem work is confined to the app-specific external Downloads dir.
+ * Transfers are staged in app-private storage, verified, then published to the
+ * folder the user selected (or Downloads/FileDrop by default).
  */
 class ReceiverState(
     context: Context,
@@ -89,12 +92,14 @@ class ReceiverState(
     private val port: () -> Int,
     private val fingerprint: String,
     private val history: HistoryStore,
+    receiveTree: () -> Uri?,
 ) {
-    val receiveDir: File = File(
-        context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir,
-        "FileDrop",
+    private val context = context.applicationContext
+    private val storage = ReceivedStorage(this.context, receiveTree)
+    private val tempRoot = File(
+        this.context.getExternalFilesDir(null) ?: this.context.cacheDir,
+        ".filedrop-tmp",
     )
-    private val tempRoot = File(receiveDir, ".filedrop-tmp")
     private val pairing = PairingManager()
     private val sessions = ConcurrentHashMap<String, IncomingSession>()
     private val _sessionList = MutableStateFlow<List<IncomingSessionUi>>(emptyList())
@@ -106,7 +111,6 @@ class ReceiverState(
     private val lastEmit = AtomicLong(0)
 
     init {
-        receiveDir.mkdirs()
         tempRoot.mkdirs()
         cleanupStaleTemp()
         _pairingInfo.value = pairing.info()
@@ -335,21 +339,23 @@ class ReceiverState(
             return Result.failure(SecurityException("SHA-256 integrity check failed"))
         }
         val destination = try {
-            placeFile(tempFile, safePath)
+            storage.publish(tempFile, safePath)
         } catch (err: Exception) {
             tempFile.delete()
             fail(session, err.message ?: "could not place file")
             return Result.failure(err)
         }
+        tempFile.delete()
         synchronized(session.lock) {
             if (session.status == SessionState.CANCELLED) {
-                destination.delete()
+                storage.delete(destination)
                 return Result.failure(IllegalStateException("transfer cancelled"))
             }
             session.received[index] = true
             session.filesDone += 1
             session.activeUpload = false
             session.currentFile = null
+            session.savedTo = destination.folderLabel
             session.completedBytes = completedBytes(session)
             if (session.filesDone == session.files.size) {
                 session.status = SessionState.COMPLETED
@@ -365,7 +371,7 @@ class ReceiverState(
         return Result.success(
             UploadResponse(
                 ok = true,
-                path = destination.absolutePath,
+                path = destination.displayPath,
                 sha256 = observed,
             ),
         )
@@ -377,24 +383,6 @@ class ReceiverState(
             if (received) sum += session.files[i].size
         }
         return sum
-    }
-
-    private fun placeFile(temp: File, relative: String): File {
-        var target = File(receiveDir, relative)
-        target.parentFile?.mkdirs()
-        if (target.exists()) {
-            val parent = target.parentFile ?: receiveDir
-            val names = parent.list()?.toSet() ?: emptySet()
-            target = File(parent, uniqueName(names, target.name))
-        }
-        if (target.exists()) throw IllegalStateException("destination already exists")
-        if (!temp.renameTo(target)) {
-            temp.inputStream().use { input ->
-                target.outputStream().use { output -> input.copyTo(output) }
-            }
-            temp.delete()
-        }
-        return target
     }
 
     private fun fail(session: IncomingSession, message: String) {
@@ -459,5 +447,5 @@ class ReceiverState(
         }
     }
 
-    fun receiveDirectoryPath(): String = receiveDir.absolutePath
+    fun receiveDirectoryPath(): String = storage.destinationLabel()
 }

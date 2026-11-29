@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Tune
@@ -27,6 +28,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +39,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import android.os.Build
+import androidx.compose.runtime.produceState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.filedrop.app.BuildConfig
 import com.filedrop.app.data.ThemeMode
@@ -116,6 +120,56 @@ fun SettingsScreen(vm: AppViewModel, onOrganizer: () -> Unit) {
                         checked = settings.receiverEnabled,
                         onCheckedChange = vm::setReceiverEnabled,
                     )
+                }
+            }
+        }
+        item { SectionLabel("Receive folder") }
+        item {
+            val receiveLabel by produceState(initialValue = "", key1 = settings.receiveTreeUri) {
+                value = vm.receiveFolderLabel()
+            }
+            val receivePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+                uri?.let(vm::setReceiveTreeUri)
+            }
+            InfoCard {
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.Download, contentDescription = null)
+                        Spacer(Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                receiveLabel.ifEmpty {
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                                        "Downloads/FileDrop"
+                                    } else {
+                                        "App storage/FileDrop"
+                                    }
+                                },
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                if (settings.receiveTreeUri == null) {
+                                    "Default location, visible in Files under Downloads/FileDrop. Choose a folder to receive somewhere else."
+                                } else {
+                                    "Incoming files are written straight into this folder, subfolders included."
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedButton(
+                            onClick = { receivePicker.launch(null) },
+                            modifier = Modifier.weight(1f),
+                        ) { Text("Choose folder") }
+                        TextButton(
+                            onClick = { vm.setReceiveTreeUri(null) },
+                            enabled = settings.receiveTreeUri != null,
+                        ) { Text("Use default") }
+                    }
                 }
             }
         }

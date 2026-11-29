@@ -17,6 +17,10 @@ import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import android.content.ContentUris
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import org.junit.runner.RunWith
 import java.io.File
 
@@ -58,16 +62,40 @@ class InteropTest {
             }
         }
 
-    private fun waitForFile(dir: File, name: String, timeoutMs: Long = 120_000): File =
+    /** Read a received file from wherever the receiver publishes it. */
+    private fun readReceived(name: String): String? {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+            context.contentResolver.query(
+                collection,
+                arrayOf(MediaStore.MediaColumns._ID),
+                "${MediaStore.MediaColumns.DISPLAY_NAME}=?",
+                arrayOf(name),
+                null,
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val uri = ContentUris.withAppendedId(collection, cursor.getLong(0))
+                    return context.contentResolver.openInputStream(uri)?.bufferedReader()?.readText()
+                }
+            }
+            return null
+        }
+        val legacy = File(
+            context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),
+            "FileDrop/$name",
+        )
+        return if (legacy.isFile) legacy.readText() else null
+    }
+
+    private fun waitForReceived(name: String, timeoutMs: Long = 120_000): String =
         runBlocking {
             withTimeout(timeoutMs) {
                 while (true) {
-                    val match = dir.walkTopDown().firstOrNull { it.isFile && (it.name == name || it.name.startsWith(name.substringBeforeLast('.')) ) }
-                    if (match != null) return@withTimeout match
+                    readReceived(name)?.let { return@withTimeout it }
                     delay(250)
                 }
                 @Suppress("UNREACHABLE_CODE")
-                File(dir, name)
+                ""
             }
         }
 
@@ -100,9 +128,9 @@ class InteropTest {
         val pending = repository.incoming.value.first { it.status == com.filedrop.app.core.SessionState.PENDING }
         assertTrue(repository.approveIncoming(pending.id).isSuccess)
         assertEquals(OutgoingPhase.COMPLETED, awaitTerminal(repository))
-        val copied = waitForFile(repository.receiver.receiveDir, "a2a-self.txt")
-        assertEquals("FileDrop Android-to-Android loopback test\n", copied.readText())
-        log("SELF_OK path=${copied.absolutePath} sha_verified=true")
+        val copied = waitForReceived("a2a-self.txt")
+        assertEquals("FileDrop Android-to-Android loopback test\n", copied)
+        log("SELF_OK destination=Downloads/FileDrop/a2a-self.txt sha_verified=true")
     }
 
     @Test

@@ -1,8 +1,9 @@
 # Testing and verification
 
-Last verification: 2026-11-28. Environment: Linux, Rust 1.85+, JDK 21 (Temurin),
-Gradle 8.13, Android SDK 35, API-35 `google_apis` x86_64 emulator with software
-rendering.
+Last verification: 2026-11-29. Environment: Linux, Rust 1.99 (minimum supported
+1.85), JDK 21 (Temurin), Gradle 8.13, Android SDK 35, API-35 `google_apis` x86_64
+emulator with software rendering. The same checks run in CI on every push and
+pull request (`.github/workflows/ci.yml`).
 
 ## Linux
 
@@ -13,7 +14,7 @@ cargo test
 cargo build --release --locked
 ```
 
-Result: **78 unit tests + 8 integration tests passed**; `clippy` clean; release
+Result: **80 unit tests + 8 integration tests passed**; `clippy` clean; release
 binary built at `target/release/filedrop`.
 
 The integration suite starts the real TLS receiver and drives it with the real
@@ -43,8 +44,11 @@ export ANDROID_HOME=/path/to/android-sdk
 Result: `BUILD SUCCESSFUL`; JVM tests in `CoreTest` passed (path safety,
 collision naming, categories, wire statuses, formatting).
 
-`assembleRelease` produces a debug-key-signed release APK for local installation
-(not a Play Store release).
+`assembleRelease` produces a debug-key-signed release APK when no release
+signing material is configured; with `android/keystore.properties` or the
+`ANDROID_KEYSTORE_*` environment variables present it is signed with the project
+key instead. Official release builds must use the project key — the release
+workflow rejects a debug-signed APK.
 
 ## Instrumentation tests (real sockets)
 
@@ -62,7 +66,13 @@ adb shell am instrument -w \
 
 Result: `OK (1 test)`. A file sent through pinned TLS to the same Android
 receiver was approved, SHA-256 verified, and written to
-`Android/data/com.filedrop.app/files/Download/FileDrop/`.
+`Android/data/com.filedrop.app/files/Download/FileDrop/` (the destination in
+effect at the time of that run). The test now reads the file back from public
+`Downloads/FileDrop/` via MediaStore.
+
+Not yet re-run on a device since the storage change: placement into public
+`Downloads/FileDrop/` and into a user-chosen SAF folder are covered by code and
+JVM tests only. `:app:compileDebugAndroidTestKotlin` passes.
 
 ### Android → Linux
 

@@ -8,7 +8,7 @@ filedrop --config ~/my-filedrop.toml
 ```
 
 On first run FileDrop creates `~/.config/filedrop/config.toml` and the receive
-directory (`~/FileDrop` by default), generates a TLS identity under the data
+directory (`~/Downloads/FileDrop` by default), generates a TLS identity under the data
 directory, and starts the encrypted receiver plus LAN discovery.
 
 The header shows the device name, the listening address, and any transfers

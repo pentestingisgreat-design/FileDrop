@@ -149,9 +149,7 @@ pub fn default_downloads_dir() -> PathBuf {
 }
 
 pub fn default_receive_dir() -> PathBuf {
-    dirs::home_dir()
-        .map(|h| h.join("FileDrop"))
-        .unwrap_or_else(|| PathBuf::from("FileDrop"))
+    default_downloads_dir().join("FileDrop")
 }
 
 impl Config {
@@ -348,6 +346,12 @@ mod tests {
         valid_config()
             .validate()
             .expect("default config should be valid");
+    }
+
+    #[test]
+    fn default_receive_dir_sits_inside_downloads() {
+        let cfg = Config::default();
+        assert_eq!(cfg.receive_dir, cfg.downloads_dir.join("FileDrop"));
     }
 
     #[test]

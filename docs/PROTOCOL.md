@@ -68,6 +68,10 @@ Rules:
 - `id` must be stable per install and must not equal the receiver's own ID.
 - `port` must be 1–65535 and `fingerprint` must be exactly 64 hex characters.
 - Discovery carries no file data, token, or pairing code.
+- `magic`, `version` and `requires_approval` are optional on the wire: some
+  serializers omit fields that match their defaults. A receiver that omits
+  `magic` is treated as having sent `FILEDROP_DEVICE_V1`, which is still
+  validated.
 - Peers expire after 15 seconds without a reply.
 - Discovery must not be the only way to connect. Manual address entry and QR
   pairing are always available.
@@ -270,7 +274,8 @@ POST /api/session
 - The receiver UI must display the sender, file count, and size before approval.
 - Metadata may be shown from the manifest, but it is not trusted until hashing.
 - Files are never executed. Received files are placed in the configured receive
-  directory (Linux `~/FileDrop`, Android app-specific Downloads/FileDrop).
+  directory (Linux `~/Downloads/FileDrop` by default; Android: the folder chosen
+  under Settings → Receive folder, otherwise public `Downloads/FileDrop`).
 
 ## 6. Platform notes
 

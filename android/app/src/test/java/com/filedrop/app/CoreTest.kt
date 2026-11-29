@@ -6,12 +6,23 @@ import com.filedrop.app.core.sanitizeRelativePath
 import com.filedrop.app.core.uniqueName
 import com.filedrop.app.organizer.Category
 import com.filedrop.app.organizer.OrganizerEngine
+import com.filedrop.app.transfer.ReceivedStorage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CoreTest {
+    @Test
+    fun receiveStorageSplitsRelativePaths() {
+        assertEquals(
+            listOf("folder", "sub", "file.txt"),
+            ReceivedStorage.segments("folder/sub/file.txt"),
+        )
+        assertEquals(listOf("top.txt"), ReceivedStorage.segments("/top.txt"))
+        assertTrue(ReceivedStorage.segments("//").isEmpty())
+    }
+
     @Test
     fun safeRelativePathsAreAccepted() {
         assertEquals("photo.jpg", sanitizeRelativePath("photo.jpg"))

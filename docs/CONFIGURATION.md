@@ -14,7 +14,7 @@ keys are rejected by the strict TOML parser, so typos fail loudly.
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | `downloads_dir` | string | XDG Downloads (`~/Downloads`) | Directory scanned by the organizer. |
-| `receive_dir` | string | `~/FileDrop` | Destination for received files. |
+| `receive_dir` | string | `~/Downloads/FileDrop` | Destination for received files. Any writable directory works; relative paths and `/` are rejected. |
 | `network_interface` | string or omitted | auto | Interface name such as `wlan0` or `eno1`. It must exist and have a private IPv4 address. Omitted means auto-detect the first non-loopback private IPv4 interface, falling back to loopback when offline. |
 | `listen_port` | integer | `45998` | TCP port for the HTTPS receiver. Must be 1–65535 and differ from `discovery_port`. Ports below 1024 normally require privileges and are not recommended. |
 | `discovery_port` | integer | `45999` | UDP port for LAN discovery. Same constraints as above. |
@@ -81,7 +81,7 @@ silently repairs a user configuration.
 
 ```toml
 downloads_dir = "/home/alice/Downloads"
-receive_dir = "/home/alice/FileDrop"
+receive_dir = "/home/alice/Downloads/FileDrop"
 listen_port = 45998
 discovery_port = 45999
 max_file_size_mb = 0
