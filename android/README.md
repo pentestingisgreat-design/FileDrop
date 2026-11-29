@@ -80,6 +80,15 @@ which is how CI receives them from repository secrets. Back the keystore and its
 passwords up: losing them means future releases cannot update installed apps,
 because Android rejects an update signed with a different key.
 
+Official FileDrop APKs are signed with certificate
+`CN=FileDrop, O=FileDrop, C=US`, SHA-256
+`23:56:24:7A:46:0F:FF:0F:44:6E:B4:86:70:86:8D:E3:05:38:AF:61:5C:59:52:93:B9:F1:19:33:9A:BC:BA:F7`.
+Check any downloaded APK before installing it:
+
+```bash
+apksigner verify --print-certs FileDrop-1.0.0-android.apk
+```
+
 If no Gradle wrapper JAR is present in a source export, use Gradle 8.13:
 
 ```bash
