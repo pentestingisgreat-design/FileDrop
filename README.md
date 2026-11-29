@@ -313,6 +313,7 @@ in-app help overlay.
 - [Security model](docs/SECURITY.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Troubleshooting](docs/TROUBLESHOOTING.md)
+- [Distribution channels](docs/DISTRIBUTION.md)
 
 ## Development and verification
 
