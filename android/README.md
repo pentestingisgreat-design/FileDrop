@@ -59,15 +59,20 @@ official release (the release workflow refuses it).
 Create the key yourself and keep it out of Git:
 
 ```bash
-keytool -genkeypair -v -keystore ~/.android-keys/filedrop-release.jks \
+mkdir -p ~/secrets/filedrop && chmod 700 ~/secrets ~/secrets/filedrop
+keytool -genkeypair -v -keystore ~/secrets/filedrop/filedrop-release.jks \
   -storetype PKCS12 -keyalg RSA -keysize 4096 -validity 10000 \
   -alias filedrop -dname "CN=FileDrop, O=FileDrop"
+chmod 600 ~/secrets/filedrop/filedrop-release.jks
 ```
+
+Keep the key, and a copy of the properties file, in that private directory —
+never in the repository and never in a synced or shared folder.
 
 Then point Gradle at it with `android/keystore.properties` (git-ignored):
 
 ```properties
-storeFile=/home/you/.android-keys/filedrop-release.jks
+storeFile=/home/you/secrets/filedrop/filedrop-release.jks
 storePassword=...
 keyAlias=filedrop
 keyPassword=...
