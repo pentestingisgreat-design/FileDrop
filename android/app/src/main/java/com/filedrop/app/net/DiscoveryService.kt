@@ -32,7 +32,12 @@ class DiscoveryService(
     private val deviceName: () -> String,
     private val port: () -> Int,
 ) {
-    private val json = Json { ignoreUnknownKeys = true }
+    // encodeDefaults keeps fields like "magic" and "version" on the wire; peers
+    // that do not supply serializer defaults reject replies otherwise.
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _devices = MutableStateFlow<List<PeerDevice>>(emptyList())
     val devices: StateFlow<List<PeerDevice>> = _devices

@@ -249,4 +249,20 @@ mod tests {
         assert_eq!(sanitize_name("  laptop\u{1b}[31m "), "laptop[31m");
         assert_eq!(sanitize_name("\u{7}"), "FileDrop device");
     }
+
+    /// Android clients serialized without `encodeDefaults` omit `magic`,
+    /// `version` and `requires_approval`. Such replies must still parse, or the
+    /// phone never shows up in a scan.
+    #[test]
+    fn parses_reply_with_omitted_default_fields() {
+        let payload = r#"{"id":"a53e8b13-f0ce-4091-b031-076fdfcbd17c",
+            "name":"Android device (FileDrop)","port":45998,
+            "fingerprint":"6a003cb8c95a2cda771348ec08245cb02f30bd73f19a6ab4ab0cc41cad220806"}"#;
+        let reply: DiscoveryReply = serde_json::from_str(payload).unwrap();
+        assert_eq!(reply.magic, DISCOVERY_REPLY_MAGIC);
+        assert_eq!(reply.version, crate::network::protocol::PROTOCOL_VERSION);
+        assert!(reply.requires_approval);
+        assert_eq!(reply.port, 45998);
+        assert_eq!(reply.fingerprint.len(), 64);
+    }
 }

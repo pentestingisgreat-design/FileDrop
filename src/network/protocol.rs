@@ -8,16 +8,35 @@ pub const DISCOVERY_MAGIC: &str = "FILEDROP_DISCOVER_V1";
 pub const PROTOCOL_VERSION: &str = "1.0";
 pub const DISCOVERY_REPLY_MAGIC: &str = "FILEDROP_DEVICE_V1";
 
+fn default_reply_magic() -> String {
+    DISCOVERY_REPLY_MAGIC.to_string()
+}
+
+fn default_protocol_version() -> String {
+    PROTOCOL_VERSION.to_string()
+}
+
+fn default_requires_approval() -> bool {
+    true
+}
+
 /// Advertised in UDP discovery replies.
+///
+/// Some clients omit JSON fields that match their serialization defaults, so the
+/// magic, version and approval flag are optional on the wire. Receivers still
+/// validate `magic` explicitly after deserialization.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DiscoveryReply {
+    #[serde(default = "default_reply_magic")]
     pub magic: String,
     pub id: String,
     pub name: String,
+    #[serde(default = "default_protocol_version")]
     pub version: String,
     pub port: u16,
     pub fingerprint: String,
     /// Informational: the receiver requires approval (always true in practice).
+    #[serde(default = "default_requires_approval")]
     pub requires_approval: bool,
 }
 
