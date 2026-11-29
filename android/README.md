@@ -49,9 +49,36 @@ export JAVA_HOME=/path/to/jdk-21
 # APK: app/build/outputs/apk/release/app-release.apk
 ```
 
-The release build is signed with the debug keystore so it is installable for
-evaluation. It is **not** suitable for Play Store distribution; create a private
-release keystore for that.
+## Signing
+
+Release builds are signed with the project key when signing material is
+available, and fall back to the debug key otherwise. The fallback exists only so
+contributors can install a build; a debug-signed APK is never published as an
+official release (the release workflow refuses it).
+
+Create the key yourself and keep it out of Git:
+
+```bash
+keytool -genkeypair -v -keystore ~/.android-keys/filedrop-release.jks \
+  -storetype PKCS12 -keyalg RSA -keysize 4096 -validity 10000 \
+  -alias filedrop -dname "CN=FileDrop, O=FileDrop"
+```
+
+Then point Gradle at it with `android/keystore.properties` (git-ignored):
+
+```properties
+storeFile=/home/you/.android-keys/filedrop-release.jks
+storePassword=...
+keyAlias=filedrop
+keyPassword=...
+```
+
+`storeFile` is resolved against the `android/` directory unless it is absolute.
+The same four values can be supplied through `ANDROID_KEYSTORE_PATH`,
+`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`,
+which is how CI receives them from repository secrets. Back the keystore and its
+passwords up: losing them means future releases cannot update installed apps,
+because Android rejects an update signed with a different key.
 
 If no Gradle wrapper JAR is present in a source export, use Gradle 8.13:
 
@@ -79,15 +106,19 @@ Or copy the APK to the phone and allow installation from that file manager.
 | `POST_NOTIFICATIONS` | receiver/transfer status | optional (Android 13+) |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` | background receiver | yes for background receiving |
 
-No storage permission is requested. Files are picked with the Storage Access
-Framework and received into app-specific external storage, so no broad
-`READ/WRITE_EXTERNAL_STORAGE` access is needed on any supported version.
+No broad storage permission is requested. Files are picked, and the receive
+folder is granted, through the Storage Access Framework, so
+`READ/WRITE_EXTERNAL_STORAGE` is never needed on any supported version.
 
 ## Storage
 
-- Received files: `Android/data/com.filedrop.app/files/Download/FileDrop/`
-  (accessible to the app and, on many devices, a file manager; removed on
-  uninstall).
+- Received files: the folder chosen under **Settings → Receive folder**. When no
+  folder is chosen, they go to the public Downloads collection under
+  `Downloads/FileDrop/` (Android 10+), which the Files app and other apps can
+  open directly. On Android 9 and older without a chosen folder they fall back
+  to `Android/data/com.filedrop.app/files/Download/FileDrop/`.
+- Transfers are staged in app-private cache, SHA-256 verified, then published, so
+  a partial or corrupt file never appears in your folder.
 - Organizer: only the folder tree explicitly granted through `OpenDocumentTree`.
 - Settings/history: app-private SharedPreferences/JSON.
 - TLS identity: app-private PKCS#12 with a random password.

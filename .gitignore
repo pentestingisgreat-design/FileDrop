@@ -1,9 +1,21 @@
 /target/
 /toolchain/
+/dist/
 /android/.gradle/
 /android/build/
 /android/app/build/
+/android/dist/
 /android/local.properties
+
+# Android release signing material - never commit
+*.jks
+*.keystore
+keystore.properties
+
+# Editor and tool state
+.freebuff/
 *.swp
+*.swo
 .idea/
 .vscode/
+.DS_Store

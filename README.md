@@ -1,5 +1,9 @@
 # FileDrop
 
+[![CI](https://github.com/pentestingisgreat-design/FileDrop/actions/workflows/ci.yml/badge.svg)](https://github.com/pentestingisgreat-design/FileDrop/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/pentestingisgreat-design/FileDrop)](https://github.com/pentestingisgreat-design/FileDrop/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 **Secure local-network file transfer and Downloads organization for Linux and Android.**
 
 FileDrop is one product in two native applications: a keyboard-driven Rust TUI for
@@ -12,6 +16,7 @@ organize Downloads without deleting anything.
 - Android APK: Kotlin + Compose + Material 3, minimum Android 8.0 (API 26).
 - Shared protocol: [docs/PROTOCOL.md](docs/PROTOCOL.md).
 - Verified interoperability: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+- Downloads: [latest release](https://github.com/pentestingisgreat-design/FileDrop/releases/latest).
 
 ```
   FileDrop v1.0.0  workstation  ● receiving on 192.168.1.20:45998
@@ -72,6 +77,26 @@ About screens. Keyboard-only, context-sensitive footer hints, a scrollable help
 overlay, progress gauges, status messages and layouts that adapt to terminal
 resizing. No mouse is required.
 
+## Download
+
+All official downloads are on the [GitHub Releases
+page](https://github.com/pentestingisgreat-design/FileDrop/releases). Every
+release publishes a `SHA256SUMS.txt` next to the artifacts.
+
+| Platform | Artifact |
+|----------|----------|
+| Linux x86_64 | `FileDrop-1.0.0-linux-x86_64.tar.gz` (binary, README, LICENSE) or the bare `filedrop-1.0.0-linux-x86_64` |
+| Android 8.0+ | `FileDrop-1.0.0-android.apk` |
+
+Always verify the checksum before running a downloaded binary:
+
+```bash
+sha256sum -c SHA256SUMS.txt --ignore-missing
+```
+
+`SHA256SUMS.txt` covers the files downloaded next to it; the command prints
+`OK` for each artifact you have. Compare the printed hash by hand if you prefer.
+
 ## Requirements
 
 **Linux**
@@ -92,7 +117,25 @@ Both devices must be able to reach each other on the local network. Automatic
 UDP discovery helps but is not required: Android supports QR and manual address
 entry.
 
-## Installation on Arch Linux
+## Linux installation
+
+### From a release binary
+
+Download the tarball and checksum file from the release page, verify it, then
+install for the current user (no root required):
+
+```bash
+sha256sum -c SHA256SUMS.txt --ignore-missing
+tar -xzf FileDrop-1.0.0-linux-x86_64.tar.gz
+install -Dm755 filedrop ~/.local/bin/filedrop
+filedrop --version
+```
+
+The published Linux binaries are built in CI on Ubuntu 22.04 and need glibc
+2.35 or newer (Debian 12, Ubuntu 22.04, Fedora 36, Arch and newer). Older
+distributions should build from source.
+
+### Build from source on Arch Linux
 
 Install the build toolchain if it is not already present:
 
@@ -121,6 +164,9 @@ Alternatively install with Cargo:
 cargo install --path . --locked
 ```
 
+Building from source needs Rust 1.85 or newer; no C compiler or OpenSSL
+development package is required.
+
 A system-wide install is optional and needs elevated privileges:
 
 ```bash
@@ -145,15 +191,33 @@ sudo ufw allow from 192.168.1.0/24 to any port 45998 proto tcp
 
 ## Android
 
+Install the official APK from the release page. On the phone, opening the
+downloaded file asks for confirmation to install an app from that source; this
+is Android's normal sideloading flow. FileDrop needs no Play Store account and
+asks only for the permissions listed in the [Android README](android/README.md).
+
+Updates work the same way: download the newer APK and install it over the
+current app. The signing key must stay the same between versions for Android to
+authorize an in-place update.
+
+```bash
+# or install from a computer with a connected device
+adb install -r FileDrop-1.0.0-android.apk
+```
+
+Open FileDrop, keep the receiver on, and use **Send → Scan QR** or **Enter
+address** on the other phone/computer.
+
+To build the Android app yourself:
+
 ```bash
 cd android
 ./gradlew :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Open FileDrop, keep the receiver on, and use **Send → Scan QR** or **Enter
-address** on the other phone/computer. See the [Android README](android/README.md)
-for permissions, storage, architecture, and release notes.
+See the [Android README](android/README.md) for permissions, storage,
+architecture, and signing.
 
 ## Quick start (Linux ↔ Linux)
 
@@ -168,7 +232,10 @@ machine to display its pairing code.
    approve (or `X` to reject).
 4. Both sides show live progress. Either side can cancel.
 
-Received files are placed in `~/FileDrop` by default. See
+Received files are placed in `~/Downloads/FileDrop` by default, so they sit next
+to your other downloads and are visible in any file manager. Point `receive_dir`
+at another folder (Documents, a mounted drive, anything writable) to change
+that. See
 [Usage](docs/USAGE.md) for a full walkthrough.
 
 ### Android ↔ Linux
@@ -231,8 +298,8 @@ in-app help overlay.
 | `~/.local/share/filedrop/history.jsonl` | Transfer history |
 | `~/.local/share/filedrop/journal.jsonl` | Organizer move journal |
 | `~/.local/share/filedrop/filedrop.log` | Log file (when enabled) |
-| `~/FileDrop/` | Default receive directory |
-| `~/FileDrop/.filedrop-tmp/` | In-progress transfers; stale entries are cleaned at startup |
+| `~/Downloads/FileDrop/` | Default receive directory |
+| `~/Downloads/FileDrop/.filedrop-tmp/` | In-progress transfers; stale entries are cleaned at startup |
 
 ## Documentation
 
@@ -277,6 +344,23 @@ Real Android→Linux and Linux→Android transfers were also exercised against t
 production Rust stack. Exact commands, outputs, and untested combinations are in
 [Testing](docs/TESTING.md) and [Compatibility](docs/COMPATIBILITY.md).
 
+## Security
+
+- Transfers use TLS 1.2/1.3 with a self-signed certificate pinned to the SHA-256
+  fingerprint advertised by the discovered device.
+- The receiver must approve every incoming transfer; there is no auto-approval
+  setting.
+- Pairing codes are six characters, expire after five minutes, and failed
+  attempts are rate limited per peer address.
+- Every received file is SHA-256 verified before it is moved into place, and
+  existing files are never overwritten.
+- The listener binds a private/local address only and rejects non-local peers.
+- Received files are never executed.
+
+The complete threat model and known limitations are in
+[docs/SECURITY.md](docs/SECURITY.md). Report vulnerabilities privately as
+described in [SECURITY.md](SECURITY.md), not in a public issue.
+
 ## Limitations
 
 - Two-device Android↔Android was not completed in this environment (the host
@@ -293,8 +377,13 @@ production Rust stack. Exact commands, outputs, and untested combinations are in
 - Windows and macOS clients are not implemented; the protocol is documented for
   future ports.
 - History and logs are stored in plain text in each app's private data.
-- The Android release APK in this repository is debug-key signed for installation
-  testing, not for store distribution.
+- Android releases are distributed directly, not through Google Play.
+
+## Contributing and issues
+
+Bug reports and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md)
+first, then open an [issue](https://github.com/pentestingisgreat-design/FileDrop/issues).
+Security problems go through [SECURITY.md](SECURITY.md) instead.
 
 ## License
 
