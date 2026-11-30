@@ -35,6 +35,9 @@ jobs:
   windows:
     name: Windows (build, tests, portable package)
     runs-on: windows-latest
+    env:
+      WINDOWS_SIGNING_PFX_BASE64: ${{ secrets.WINDOWS_SIGNING_PFX_BASE64 }}
+      WINDOWS_SIGNING_PFX_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PFX_PASSWORD }}
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
@@ -50,6 +53,9 @@ jobs:
           $info = (Get-Item target/release/filedrop.exe).VersionInfo
           Write-Host "Product: $($info.ProductName) $($info.ProductVersion)"
           if ($info.ProductName -ne "FileDrop") { throw "missing version resource" }
+      - name: Sign executable
+        shell: pwsh
+        run: pwsh -File packaging/windows/sign.ps1 target/release/filedrop.exe
       - name: Portable package
         shell: pwsh
         run: |
@@ -73,6 +79,11 @@ jobs:
           $setup = Get-ChildItem "out\*-setup.exe" | Select-Object -First 1
           if (-not $setup) { throw "installer was not produced" }
           Write-Host "built $($setup.Name) ($($setup.Length) bytes)"
+      - name: Sign installer
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem "out\*-setup.exe" | Select-Object -First 1
+          if ($setup) { pwsh -File packaging/windows/sign.ps1 $setup.FullName }
       - uses: actions/upload-artifact@v4
         with:
           name: windows-portable

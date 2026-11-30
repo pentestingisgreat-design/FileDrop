@@ -82,16 +82,28 @@ jobs:
     name: Build Windows application
     needs: verify-version
     runs-on: windows-latest
+    env:
+      WINDOWS_SIGNING_PFX_BASE64: ${{ secrets.WINDOWS_SIGNING_PFX_BASE64 }}
+      WINDOWS_SIGNING_PFX_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PFX_PASSWORD }}
     steps:
       - uses: actions/checkout@v5
         with:
           ref: ${{ env.TAG }}
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      - name: Require signing material
+        shell: pwsh
+        run: |
+          if (-not $env:WINDOWS_SIGNING_PFX_BASE64 -or -not $env:WINDOWS_SIGNING_PFX_PASSWORD) {
+            throw "Windows signing secrets are not configured; refusing to publish unsigned artifacts"
+          }
       - name: Test before packaging
         run: cargo test --locked
       - name: Build
         run: cargo build --release --locked
+      - name: Sign executable
+        shell: pwsh
+        run: pwsh -File packaging/windows/sign.ps1 target/release/filedrop.exe
       - name: Package portable zip
         shell: pwsh
         run: |
@@ -111,6 +123,12 @@ jobs:
           }
           & $iscc "/DMyAppVersion=${{ needs.verify-version.outputs.version }}" "/DMySource=$PWD\target\release" "/DMyOutputDir=$PWD\out" "packaging\windows\filedrop.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+      - name: Sign installer
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem "out\*-setup.exe" | Select-Object -First 1
+          if (-not $setup) { throw "installer missing, cannot sign" }
+          pwsh -File packaging/windows/sign.ps1 $setup.FullName
       - name: Stage artifacts
         shell: pwsh
         run: |
@@ -212,6 +230,7 @@ jobs:
         run: |
           set -euo pipefail
           sha256sum FileDrop-* filedrop-* > SHA256SUMS.txt
+          if [ -f filedrop.exe ]; then sha256sum filedrop.exe >> SHA256SUMS.txt; fi
           cat SHA256SUMS.txt
       - name: Publish
         shell: bash

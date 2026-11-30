@@ -16,8 +16,12 @@ Two artifacts are published for every release:
 
 The installer does not need administrator rights. It installs per user into
 `%LOCALAPPDATA%\Programs\FileDrop`, adds a Start Menu shortcut that opens
-FileDrop in Windows Terminal (or `cmd`), and can add the directory to your user
-`PATH`. Uninstall through Settings → Apps, or Start Menu → Uninstall.
+FileDrop in Windows Terminal (or `cmd`), can add the directory to your user
+`PATH`, and can add the inbound firewall rule for private networks so receiving
+works immediately. The firewall step is the only part that needs elevation, so
+it raises a single UAC prompt; decline it and FileDrop still installs and simply
+asks for the rule on first run. Uninstall through Settings → Apps, or Start Menu
+→ Uninstall; the firewall rule and the `PATH` entry are removed too.
 
 Verify a download against the release's `SHA256SUMS.txt`:
 
@@ -76,19 +80,31 @@ status without starting the interface.
   removes the old file first; the temporary file still prevents a half-written
   config from ever being read.
 
-## SmartScreen
+## Signing and SmartScreen
 
-The executables are not signed with a commercial code-signing certificate,
-because that costs money and FileDrop must stay free to operate. Windows
-SmartScreen will therefore show "Windows protected your PC" on first run:
+The executable and the installer carry an Authenticode signature from the
+project's certificate, `CN=FileDrop contributors`. That certificate is
+self-signed: it lets you confirm a download was produced by this project's
+release pipeline and that it has not been altered, but Windows does not trust
+the issuer. SmartScreen therefore still shows "Windows protected your PC" on
+first run:
 
 1. Click **More info**.
 2. Confirm the publisher is unknown and the file name matches this release.
 3. Click **Run anyway**.
 
-Do not disable SmartScreen system-wide. If you need prompt-free installation
-across many machines, sign the binary with an Authenticode certificate you own
-and add `signtool` to the release workflow; nothing else has to change.
+Do not disable SmartScreen system-wide. A self-signed certificate cannot remove
+the warning; only a commercially trusted code-signing certificate (or an
+organisation-managed trust policy that installs the project certificate) does.
+If you own such a certificate, replace `WINDOWS_SIGNING_PFX_BASE64` and
+`WINDOWS_SIGNING_PFX_PASSWORD` in the repository secrets and the existing
+`packaging/windows/sign.ps1` step will use it unchanged.
+
+Check the signature yourself with:
+
+```powershell
+Get-AuthenticodeSignature .\FileDrop-1.1.0-windows-x86_64-setup.exe | Format-List
+```
 
 ## Build from source
 

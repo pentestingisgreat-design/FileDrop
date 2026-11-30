@@ -23,7 +23,7 @@ Downloads without deleting anything.
 - Downloads: [latest release](https://github.com/pentestingisgreat-design/FileDrop/releases/latest).
 
 ```
-  FileDrop v1.0.0  workstation  ● receiving on 192.168.1.20:45998
+  FileDrop v1.1.0  workstation  ● receiving on 192.168.1.20:45998
   ────────────────────────────────────────────────────────────────
    ┌ Main Menu ──────────────────────────┐ ┌ Overview ─────────────┐
    │▸ 1  Send Files            enter     │ │ Pair with another     │
@@ -103,13 +103,15 @@ release publishes a `SHA256SUMS.txt` next to the artifacts.
 
 | Platform | Artifact |
 |----------|----------|
-| Linux x86_64 | `FileDrop-1.0.0-linux-x86_64.tar.gz` (binary, README, LICENSE) or the bare `filedrop-1.0.0-linux-x86_64` |
-| Windows 10/11 x86_64 | `FileDrop-1.0.0-windows-x86_64-setup.exe` (per-user installer) or `FileDrop-1.0.0-windows-x86_64.zip` (portable) |
-| Android 8.0+ | `FileDrop-1.0.0-android.apk` |
+| Linux x86_64 | `FileDrop-1.1.0-linux-x86_64.tar.gz` (binary, README, LICENSE) or the bare `filedrop-1.1.0-linux-x86_64` |
+| Windows 10/11 x86_64 | `FileDrop-1.1.0-windows-x86_64-setup.exe` (per-user installer) or `FileDrop-1.1.0-windows-x86_64.zip` (portable) |
+| Android 8.0+ | `FileDrop-1.1.0-android.apk` |
 
-The Windows executables are not code-signed with a commercial certificate, so
-SmartScreen shows a warning on first run; [docs/WINDOWS.md](docs/WINDOWS.md)
-explains how to verify and proceed.
+The Windows executable and installer are Authenticode-signed with the project's
+own certificate (`CN=FileDrop contributors`). Because that certificate is
+self-signed rather than commercially trusted, SmartScreen still warns on first
+run; [docs/WINDOWS.md](docs/WINDOWS.md) explains how to verify the signature and
+SHA-256 and proceed.
 
 Always verify the checksum before running a downloaded binary:
 
@@ -156,7 +158,7 @@ install for the current user (no root required):
 
 ```bash
 sha256sum -c SHA256SUMS.txt --ignore-missing
-tar -xzf FileDrop-1.0.0-linux-x86_64.tar.gz
+tar -xzf FileDrop-1.1.0-linux-x86_64.tar.gz
 install -Dm755 filedrop ~/.local/bin/filedrop
 filedrop --version
 ```
@@ -232,7 +234,7 @@ authorize an in-place update.
 
 ```bash
 # or install from a computer with a connected device
-adb install -r FileDrop-1.0.0-android.apk
+adb install -r FileDrop-1.1.0-android.apk
 ```
 
 Open FileDrop, keep the receiver on, and use **Send → Scan QR** or **Enter

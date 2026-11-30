@@ -51,8 +51,9 @@ InfoBeforeFile=README.txt
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional icons:"; Flags: unchecked
+Name: "firewall"; Description: "Allow FileDrop through Windows Firewall on private networks (asks for administrator once)"; GroupDescription: "Ready to receive:"; Flags: checkedonce
 Name: "addtopath"; Description: "Add FileDrop to this user's PATH (open it from any terminal)"; GroupDescription: "Command line:"; Flags: checkedonce
+Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional icons:"; Flags: unchecked
 
 [Files]
 Source: "{#MySource}\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
@@ -110,8 +111,43 @@ begin
   RegWriteExpandStringValue(HKCU, 'Environment', 'Path', Updated);
 end;
 
+procedure RunElevated(FileName, Params: String);
+var
+  ResultCode: Integer;
+begin
+  { netsh needs administrator rights, so this raises one UAC prompt. A refusal is
+    not fatal: FileDrop still installs, it just asks for the firewall rule on
+    first run instead. }
+  if not ShellExec('runas', FileName, Params, '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+    Log('firewall rule request was not elevated')
+  else
+    Log('netsh exited with code ' + IntToStr(ResultCode));
+end;
+
+procedure AddFirewallRule;
+begin
+  RunElevated(ExpandConstant('{sys}\netsh.exe'),
+    'advfirewall firewall add rule name="FileDrop" dir=in action=allow program="' +
+    ExpandConstant('{app}\{#MyAppExeName}') + '" enable=yes profile=private');
+end;
+
+procedure RemoveFirewallRule;
+begin
+  RunElevated(ExpandConstant('{sys}\netsh.exe'),
+    'advfirewall firewall delete rule name="FileDrop"');
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if (CurStep = ssPostInstall) and WizardIsTaskSelected('firewall') then
+    AddFirewallRule;
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usPostUninstall then
+  begin
+    RemoveFirewallRule;
     RemoveFromPath(ExpandConstant('{app}'));
+  end;
 end;

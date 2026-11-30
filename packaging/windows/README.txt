@@ -20,17 +20,19 @@ The program is a terminal interface and needs an interactive console. Running it
 by double-clicking opens a console window; the window closes when you quit, which
 is expected.
 
-Windows SmartScreen will warn about this executable because it is not signed with
-a commercial code-signing certificate. To verify the download, compare its
-SHA-256 digest with the SHA256SUMS.txt file from the same GitHub release:
+This build carries an Authenticode signature from the project certificate
+(CN=FileDrop contributors). The certificate is self-signed, so Windows still
+shows an "Unknown publisher" warning; verify the SHA-256 digest against the
+SHA256SUMS.txt file from the same GitHub release:
 
   certutil -hashfile filedrop.exe SHA256
 
-Firewall prompt
----------------
-The first run asks Windows Defender Firewall for permission to accept
-connections. Allow it on private networks so other devices can send you files.
-If you only ever send, the prompt can be dismissed; receiving needs the rule.
+Firewall
+--------
+The installer offers to add the inbound rule for private networks (one UAC
+prompt). If you skipped it, the first run asks Windows Defender Firewall for
+permission; allow it on private networks so other devices can send you files.
+Receiving needs the rule, sending does not.
 
 Where things are stored
 -----------------------

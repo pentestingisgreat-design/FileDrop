@@ -4,7 +4,7 @@ All notable changes to FileDrop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.1.0] - 2026-11-30
 
 ### Added
 
@@ -17,12 +17,17 @@ All notable changes to FileDrop are documented here. The format follows
   labels on discovered devices, and `tailscale_enabled` / `tailnet_peers`
   configuration.
 - `filedrop --check-config` now reports Tailscale status and addresses.
-- Windows CI job and Windows release artifacts in the release workflow.
+- Windows CI job and Windows release artifacts in the release workflow, with
+  Authenticode signing of both the executable and the installer.
+- The installer can create the Windows Firewall rule for private networks, so a
+  fresh install can receive files without a manual prompt.
 - Android: accepts tailnet peers (`100.64.0.0/10`), shows its Tailscale address on
   the Receive screen, and uses the new Neon File Transfer launcher icon.
 - Documentation: `docs/WINDOWS.md`, `docs/TAILSCALE.md`.
 
 ### Changed
+
+- Android `versionCode` is 2; Windows and Android versions now track 1.1.0.
 
 - The receiver binds one listener per active address (LAN plus tailnet) with a
   single shared session, pairing and history state.
