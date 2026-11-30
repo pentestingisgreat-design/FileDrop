@@ -1,6 +1,8 @@
 package com.filedrop.app
 
 import com.filedrop.app.core.SessionState
+import com.filedrop.app.core.isLocalAddress
+import java.net.InetAddress
 import com.filedrop.app.core.formatBytes
 import com.filedrop.app.core.sanitizeRelativePath
 import com.filedrop.app.core.uniqueName
@@ -69,6 +71,17 @@ class CoreTest {
         assertTrue(SessionState.REJECTED.terminal)
         assertTrue(!SessionState.APPROVED.terminal)
         assertEquals(SessionState.FAILED, SessionState.fromWire("garbage"))
+    }
+
+    @Test
+    fun tailnetAddressesAreAcceptedButPublicOnesAreNot() {
+        assertTrue(isLocalAddress(InetAddress.getByName("100.86.217.106")))
+        assertTrue(isLocalAddress(InetAddress.getByName("100.64.0.1")))
+        assertTrue(isLocalAddress(InetAddress.getByName("100.127.255.254")))
+        assertTrue(isLocalAddress(InetAddress.getByName("192.168.10.11")))
+        assertTrue(!isLocalAddress(InetAddress.getByName("8.8.8.8")))
+        assertTrue(!isLocalAddress(InetAddress.getByName("100.0.0.1")))
+        assertTrue(!isLocalAddress(InetAddress.getByName("100.128.0.1")))
     }
 
     @Test

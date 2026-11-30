@@ -4,6 +4,31 @@ All notable changes to FileDrop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Windows 10/11 client built from the same Rust code base, with per-user Inno
+  Setup installer, portable zip, embedded icon and version resource, and
+  Windows-specific path handling (reserved names, trailing dots, long-path guard,
+  non-atomic rename fallback).
+- Tailscale connectivity: interface and daemon detection, tailnet peer probing
+  by unicast discovery, listening on both LAN and tailnet addresses, `Tailscale`
+  labels on discovered devices, and `tailscale_enabled` / `tailnet_peers`
+  configuration.
+- `filedrop --check-config` now reports Tailscale status and addresses.
+- Windows CI job and Windows release artifacts in the release workflow.
+- Android: accepts tailnet peers (`100.64.0.0/10`), shows its Tailscale address on
+  the Receive screen, and uses the new Neon File Transfer launcher icon.
+- Documentation: `docs/WINDOWS.md`, `docs/TAILSCALE.md`.
+
+### Changed
+
+- The receiver binds one listener per active address (LAN plus tailnet) with a
+  single shared session, pairing and history state.
+- `is_local_ip` now also accepts Tailscale's CGNAT and ULA ranges; pairing and
+  certificate pinning remain mandatory for every peer.
+
 ## [1.0.0] - 2026-11-29
 
 First public release. Linux and Android clients that speak one protocol.

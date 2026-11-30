@@ -4,16 +4,20 @@
 [![Release](https://img.shields.io/github/v/release/pentestingisgreat-design/FileDrop)](https://github.com/pentestingisgreat-design/FileDrop/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Secure local-network file transfer and Downloads organization for Linux and Android.**
+**Secure file transfer over your LAN or your Tailscale tailnet, plus Downloads organization, for Linux, Windows and Android.**
 
 FileDrop is one product in two native applications: a keyboard-driven Rust TUI for
-Linux and a Kotlin/Jetpack Compose app for Android. They speak one documented,
-certificate-pinned TLS protocol to send files, folders, and multiple selections
-directly over the LAN — no cloud, no account, no silent overwrites. Both also
-organize Downloads without deleting anything.
+Linux and Windows, and a Kotlin/Jetpack Compose app for Android. They speak one
+documented, certificate-pinned TLS protocol to send files, folders, and multiple
+selections directly over the LAN — or worldwide through a Tailscale tailnet — with
+no cloud, no account and no silent overwrites. All clients also organize
+Downloads without deleting anything.
 
-- Linux binary: Rust + Ratatui + Tokio.
+- Linux and Windows: Rust + Ratatui + Tokio (one code base, one protocol).
 - Android APK: Kotlin + Compose + Material 3, minimum Android 8.0 (API 26).
+- Connection modes: **direct LAN** (Wi-Fi, Ethernet, mobile hotspot) and
+  **Tailscale** (optional, uses the Tailscale you already run).
+- Zero operating cost: no relays, servers, subscriptions or paid APIs.
 - Shared protocol: [docs/PROTOCOL.md](docs/PROTOCOL.md).
 - Verified interoperability: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 - Downloads: [latest release](https://github.com/pentestingisgreat-design/FileDrop/releases/latest).
@@ -51,9 +55,23 @@ organize Downloads without deleting anything.
   overwriting existing files.
 - Persistent transfer history for sent, received, failed, rejected and cancelled
   transfers.
-- Discovery and connections are restricted to private/local network addresses.
-  FileDrop never binds the receiver to the public internet automatically.
+- Discovery and connections are restricted to private/local and tailnet
+  addresses. FileDrop never accepts a public internet address.
 - Transferred files are never executed.
+
+### Tailscale connectivity (optional)
+
+- Uses the Tailscale client and tailnet you already have; FileDrop never asks
+  for Tailscale credentials and never changes tailnet settings.
+- Worldwide transfers between two home or office devices, for example Windows at
+  home and Android in another city.
+- Peers reported by the local Tailscale daemon are probed automatically, with the
+  same certificate pinning as LAN transfers.
+- `tailnet_peers` in the configuration adds peers manually when discovery cannot
+  reach them.
+- LAN transfers keep working with Tailscale stopped or not installed.
+- Tailscale's free Personal plan (up to 6 users, unlimited user devices,
+  non-commercial use) is sufficient; see [docs/TAILSCALE.md](docs/TAILSCALE.md).
 
 ### Downloads organizer
 
@@ -86,7 +104,12 @@ release publishes a `SHA256SUMS.txt` next to the artifacts.
 | Platform | Artifact |
 |----------|----------|
 | Linux x86_64 | `FileDrop-1.0.0-linux-x86_64.tar.gz` (binary, README, LICENSE) or the bare `filedrop-1.0.0-linux-x86_64` |
+| Windows 10/11 x86_64 | `FileDrop-1.0.0-windows-x86_64-setup.exe` (per-user installer) or `FileDrop-1.0.0-windows-x86_64.zip` (portable) |
 | Android 8.0+ | `FileDrop-1.0.0-android.apk` |
+
+The Windows executables are not code-signed with a commercial certificate, so
+SmartScreen shows a warning on first run; [docs/WINDOWS.md](docs/WINDOWS.md)
+explains how to verify and proceed.
 
 Always verify the checksum before running a downloaded binary:
 
@@ -105,6 +128,13 @@ sha256sum -c SHA256SUMS.txt --ignore-missing
 - Rust 1.85 or newer (stable).
 - A terminal. No runtime libraries beyond glibc are required: TLS is provided by
   Rustls, so there is no OpenSSL dependency.
+
+**Windows**
+
+- Windows 10 or 11, 64-bit. No .NET, Java or Visual C++ runtime is required.
+- A real terminal: Windows Terminal, `cmd` or PowerShell. See
+  [docs/WINDOWS.md](docs/WINDOWS.md) for installation, firewall and SmartScreen
+  notes.
 
 **Android**
 
@@ -303,6 +333,8 @@ in-app help overlay.
 
 ## Documentation
 
+- [Windows installation and behaviour](docs/WINDOWS.md)
+- [Tailscale setup](docs/TAILSCALE.md)
 - [Protocol specification](docs/PROTOCOL.md)
 - [Compatibility matrix](docs/COMPATIBILITY.md)
 - [Testing evidence](docs/TESTING.md)
@@ -355,7 +387,8 @@ production Rust stack. Exact commands, outputs, and untested combinations are in
   attempts are rate limited per peer address.
 - Every received file is SHA-256 verified before it is moved into place, and
   existing files are never overwritten.
-- The listener binds a private/local address only and rejects non-local peers.
+- The listener binds private/local addresses only (LAN and, when enabled, the
+  device's own Tailscale address) and rejects every other peer address.
 - Received files are never executed.
 
 The complete threat model and known limitations are in
@@ -366,8 +399,13 @@ described in [SECURITY.md](SECURITY.md), not in a public issue.
 
 - Two-device Android↔Android was not completed in this environment (the host
   could not run two API-35 emulators); same-device loopback passed.
-- Linux still uses automatic discovery only; Android has QR and manual address
-  pairing. Linux manual-address/TOFU entry is the next networking feature.
+- Windows is a build-and-CI-verified platform: the Windows binary, installer
+  and Tailscale path have not yet been exercised on real Windows hardware by the
+  project, so the first reports from Windows users are the real acceptance test.
+- Tailscale transfers were verified between processes on one machine over the
+  tailnet interface; two physically separate networks were not available.
+- Linux still uses automatic discovery plus the tailnet peer list; Android has
+  QR and manual address pairing.
 - Both devices must run FileDrop; transfers cannot be resumed after an
   interruption.
 - The receiver must be running and online to approve a transfer.
@@ -375,8 +413,8 @@ described in [SECURITY.md](SECURITY.md), not in a public issue.
   one hour. Restarting the receiver requires pairing again.
 - No bandwidth throttling or compression.
 - One Linux instance per host by default (fixed default ports).
-- Windows and macOS clients are not implemented; the protocol is documented for
-  future ports.
+- macOS is not implemented; the protocol and the Rust client are written to
+  allow it, but the workspace and packaging do not cover it.
 - History and logs are stored in plain text in each app's private data.
 - Android releases are distributed directly, not through Google Play.
 

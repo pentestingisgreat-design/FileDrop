@@ -1,0 +1,117 @@
+# FileDrop on Windows
+
+FileDrop runs on Windows 10 and 11 (64-bit) as a terminal application. It uses
+the same Rust transfer engine, protocol and certificate pinning as the Linux
+build, so Windows is a peer in the same network rather than a separate
+implementation.
+
+## Install
+
+Two artifacts are published for every release:
+
+| Artifact | Use it when |
+|----------|-------------|
+| `FileDrop-<version>-windows-x86_64-setup.exe` | You want Start Menu shortcuts, an uninstaller and an optional PATH entry. |
+| `FileDrop-<version>-windows-x86_64.zip` | You prefer a portable copy, or you cannot run installers. |
+
+The installer does not need administrator rights. It installs per user into
+`%LOCALAPPDATA%\Programs\FileDrop`, adds a Start Menu shortcut that opens
+FileDrop in Windows Terminal (or `cmd`), and can add the directory to your user
+`PATH`. Uninstall through Settings → Apps, or Start Menu → Uninstall.
+
+Verify a download against the release's `SHA256SUMS.txt`:
+
+```powershell
+certutil -hashfile .\FileDrop-1.0.0-windows-x86_64-setup.exe SHA256
+```
+
+## First run
+
+1. Start FileDrop from the Start Menu shortcut or `filedrop.exe`.
+2. Windows Defender Firewall asks whether to allow incoming connections. Allow
+   it for **private** networks. Receiving cannot work without this rule; sending
+   can.
+3. The main menu shows the receiver address, the certificate pin and, when
+   Tailscale is running, the tailnet status.
+
+FileDrop is a console application: it needs a real terminal. Launching it from
+Explorer opens a console window, which stays open for the session.
+
+## Where files go
+
+| Item | Location |
+|------|----------|
+| Configuration | `%APPDATA%\filedrop\config.toml` |
+| Device identity, history, journal, log | `%APPDATA%\filedrop\` |
+| Received files | `%USERPROFILE%\Downloads\FileDrop` |
+| Temporary partial transfers | `%USERPROFILE%\Downloads\FileDrop\.filedrop-tmp\` |
+
+Downloads is resolved through the Windows Known Folder API, so a redirected or
+OneDrive-backed Downloads folder is honoured.
+
+`filedrop.exe --check-config` prints the resolved paths, ports and Tailscale
+status without starting the interface.
+
+## Windows-specific behaviour
+
+- **Reserved names.** Incoming names that Windows cannot store are refused
+  rather than silently renamed: `CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`,
+  `LPT1`–`LPT9` (including with an extension), trailing dots or spaces, and the
+  characters `< > : " | ? *`.
+- **Long paths.** A destination path longer than 240 UTF-16 units is rejected
+  before the file is written, with an error naming the cause. Move
+  `receive_dir` closer to the drive root if you routinely receive deep folder
+  trees from Linux.
+- **Existing files.** Nothing is ever overwritten. A colliding name becomes
+  `report (1).pdf`, `report (2).pdf`, and so on.
+- **Drive letters and separators.** Paths travel over the protocol as
+  `/`-separated relative names; drive letters never appear on the wire, and a
+  received path cannot escape the chosen destination.
+- **Locked files.** A destination that is open in another program fails with a
+  clear placement error and the temporary file is cleaned up.
+- **Unicode.** Names are stored as UTF-8 on the wire and as UTF-16 on disk, so
+  emoji, accents and non-Latin scripts survive the round trip.
+- **Atomic writes.** Config, identity and history are written to a temporary
+  file and renamed. Windows cannot rename over an existing file, so FileDrop
+  removes the old file first; the temporary file still prevents a half-written
+  config from ever being read.
+
+## SmartScreen
+
+The executables are not signed with a commercial code-signing certificate,
+because that costs money and FileDrop must stay free to operate. Windows
+SmartScreen will therefore show "Windows protected your PC" on first run:
+
+1. Click **More info**.
+2. Confirm the publisher is unknown and the file name matches this release.
+3. Click **Run anyway**.
+
+Do not disable SmartScreen system-wide. If you need prompt-free installation
+across many machines, sign the binary with an Authenticode certificate you own
+and add `signtool` to the release workflow; nothing else has to change.
+
+## Build from source
+
+```powershell
+rustup default stable
+cargo build --release --locked
+.\target\release\filedrop.exe
+```
+
+Building on Windows also embeds the icon and version resource from
+`packaging/windows/filedrop.ico`. To produce the installer locally, install Inno
+Setup 6 and run:
+
+```powershell
+ISCC /DMyAppVersion=1.0.0 /DMySource="$PWD\target\release" /DMyOutputDir="$PWD\out" packaging\windows\filedrop.iss
+```
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+|---------|----------------|
+| "FileDrop requires an interactive terminal" | Started with redirected stdout, for example from a service or a pipe. Run it in Windows Terminal, `cmd` or PowerShell. |
+| Other devices never appear | Firewall blocking UDP 45999, or the network is a guest/hotspot network with client isolation. Allow FileDrop on private networks; see [TROUBLESHOOTING.md](TROUBLESHOOTING.md). |
+| Receiver shows "offline" | Port 45998 is already in use. Change `listen_port` in the config, or stop the conflicting program. |
+| Transfer fails with "destination error" | The receive folder is read-only, on a disconnected network drive, or the path is too long. |
+| Garbled characters in the interface | Use Windows Terminal rather than the legacy console host, and make sure the font supports the characters. |

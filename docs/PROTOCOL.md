@@ -32,11 +32,19 @@ address probe whose fingerprint the user explicitly confirms (trust on first
 use). A different certificate fails the TLS handshake.
 
 Both implementations reject peers whose source address is not loopback,
-link-local, or private (10/8, 172.16/12, 192.168/16, fc00::/7). The Linux
-receiver binds only the selected private interface. The Android receiver binds
+link-local, private (10/8, 172.16/12, 192.168/16, fc00::/7) or Tailscale's
+overlay ranges (100.64.0.0/10, fd7a:115c:a1e0::/48).
+
+The Linux and Windows receiver binds the selected LAN address and, when an
+active Tailscale interface exists, its own tailnet address — one listener per
+address, sharing one session/pairing/history state. The Android receiver binds
 all interfaces because mobile interface addresses change, but its HTTP layer
-refuses any non-local source before parsing a request. Neither application
-should be reachable from the public internet.
+refuses any other source before parsing a request. None of these is reachable
+from the public internet.
+
+The transport is network-agnostic: the same HTTPS protocol, certificate pinning
+and approval flow run over LAN and over a tailnet. Tailscale changes only which
+addresses a peer can be reached on.
 
 ## 2. Discovery
 
@@ -46,6 +54,12 @@ IPv4 broadcast address and to `255.255.255.255`:
 ```
 FILEDROP_DISCOVER_V1
 ```
+
+On a tailnet, broadcast is unavailable. The scanner instead sends the same
+request as a unicast datagram to each online peer's discovery port (addresses
+from `tailscale status --json` plus `tailnet_peers`). The reply format, validation
+and certificate pinning are identical; only the addressing differs. A responder
+answers any request whose source is an accepted address type.
 
 A listener replies with a single JSON datagram to the request's source
 address/port:
@@ -293,9 +307,11 @@ POST /api/session
 - The TUI receives and approves sessions interactively.
 - `examples/interop.rs` uses the same production server/client modules for
   headless acceptance tests.
-- Windows/macOS clients are **not implemented**. A port can reuse the JSON and
-  streaming contract; TLS pinning and the same local-address policy would be
-  required.
+- Windows uses the same Rust implementation as Linux and the same receive
+  folder semantics, with Windows-specific path validation (reserved names,
+  trailing dots, long paths) applied on receipt.
+- macOS is **not implemented**. A port can reuse the JSON and streaming
+  contract; TLS pinning and the same address policy would be required.
 
 ## 7. Versioning and compatibility
 

@@ -157,6 +157,9 @@ class TransferRepository(
 
     fun localAddress(): String? = NetworkUtil.localPrivateAddress()?.hostAddress
 
+    /** Tailscale address, when the official Tailscale app is connected. */
+    fun tailnetAddress(): String? = NetworkUtil.tailnetAddress()?.hostAddress
+
     fun pairingUri(): String? {
         val address = localAddress() ?: return null
         val info = receiver.discoveryInfo()

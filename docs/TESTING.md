@@ -14,8 +14,16 @@ cargo test
 cargo build --release --locked
 ```
 
-Result: **80 unit tests + 8 integration tests passed**; `clippy` clean; release
+Result: **90 unit tests + 8 integration tests passed**, plus a Tailscale
+end-to-end test that binds the receiver to the machine's real tailnet address
+and is skipped automatically when no tailnet is present. `clippy` clean; release
 binary built at `target/release/filedrop`.
+
+Windows and Android results are reported separately: Windows is built and tested
+in CI on `windows-latest` (compilation, unit tests, release build, version
+resource and portable packaging), but no Windows hardware was available here to
+run a transfer. Android runs `testReleaseUnitTest`, builds the release APK and
+compiles the instrumentation tests in CI.
 
 The integration suite starts the real TLS receiver and drives it with the real
 pinned client. It covers:

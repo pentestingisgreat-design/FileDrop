@@ -98,11 +98,20 @@ fun ReceiveScreen(vm: AppViewModel) {
                             style = MaterialTheme.typography.labelLarge,
                         )
                         Spacer(Modifier.weight(1f))
-                        Text(
-                            "${vm.repository.localAddress() ?: "no LAN address"}:${status.port}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                "LAN ${vm.repository.localAddress() ?: "-"}:${status.port}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            vm.repository.tailnetAddress()?.let { address ->
+                                Text(
+                                    "Tailscale $address:${status.port}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
                     }
                     Spacer(Modifier.height(18.dp))
                     if (status.running && qr != null) {

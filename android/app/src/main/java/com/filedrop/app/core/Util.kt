@@ -38,7 +38,9 @@ fun isLocalAddress(address: InetAddress): Boolean {
             val bytes = address.address
             val b0 = bytes[0].toInt() and 0xff
             val b1 = bytes[1].toInt() and 0xff
-            b0 == 10 || (b0 == 172 && b1 in 16..31) || (b0 == 192 && b1 == 168) || (b0 == 169 && b1 == 254)
+            // Tailscale hands out 100.64.0.0/10 addresses to every node.
+            val tailnet = b0 == 100 && b1 in 64..127
+            tailnet || b0 == 10 || (b0 == 172 && b1 in 16..31) || (b0 == 192 && b1 == 168) || (b0 == 169 && b1 == 254)
         }
         is Inet6Address -> (address.address[0].toInt() and 0xfe) == 0xfc
         else -> false

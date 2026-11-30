@@ -10,7 +10,8 @@ what was actually executed, not what the code is expected to do.
 | Android 1.0.0 | Android 1.0.0 | loopback on one emulator | `InteropTest#selfInterop` via pinned TLS at `127.0.0.1` | **Passed** (same-device loopback) |
 | Android 1.0.0 | Android 1.0.0 | two emulators | second emulator evicted the first on the 7.6 GB host | **Not completed** |
 | Linux 1.0 | Linux 1.0 | loopback | 8 integration tests in `tests/network_transfer.rs` | **Passed** |
-| Windows client | any | — | not implemented | Not supported |
+| Linux 1.0 (tailnet address) | Linux 1.0 (tailnet address) | Tailscale interface `100.86.217.106`, one machine | `tests/tailnet_transfer.rs`: pinned TLS, pairing, approval, 256 KiB SHA-256 verified | **Passed** |
+| Windows 1.0 | any | LAN or Tailscale | WiX-free installer and portable zip built in CI; binary not yet run on Windows hardware | **Unverified** |
 | macOS client | any | — | not implemented | Not supported |
 
 ## What the passing tests exercised
@@ -51,7 +52,16 @@ what was actually executed, not what the code is expected to do.
   was not tested.
 - **Background execution under Doze/OEM killers.** A foreground dataSync service
   is used, but long background runs on physical OEM firmware were not tested.
-- **Windows and macOS.** No clients exist. The protocol is platform-neutral, but
+- **Windows on real hardware.** The client builds and its unit tests pass on
+  `windows-latest`, and the installer and zip are produced by the release
+  workflow, but no Windows machine was available to run a transfer, click
+  through the firewall prompt, or check SmartScreen behaviour.
+- **Tailscale between two sites.** Verified on one machine through its own
+  tailnet address, not across two physical networks or two tailnet nodes.
+- **Tailscale on Android.** The app accepts and sends to `100.64.0.0/10`
+  addresses and shows its tailnet address, but the official Tailscale app was
+  not connected on a real device here.
+- **macOS.** No client exists. The Rust engine is written to be portable, but
   this is a design claim, not a delivered feature.
 
 ## Version compatibility
