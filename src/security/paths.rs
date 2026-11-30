@@ -32,10 +32,16 @@ pub fn sanitize_relative(input: &str) -> std::result::Result<PathBuf, PathError>
         return Err(PathError::ControlCharacter);
     }
     if input.contains('\\') {
+        // A leading backslash is a root or UNC path before it is a separator.
+        if input.starts_with('\\') {
+            return Err(PathError::Absolute);
+        }
         return Err(PathError::Backslash);
     }
     let path = Path::new(input);
-    if path.is_absolute() {
+    // On Windows `is_absolute` requires a drive or UNC prefix, so `/etc/passwd`
+    // would otherwise slip through as a rooted path.
+    if path.is_absolute() || input.starts_with('/') {
         return Err(PathError::Absolute);
     }
     let mut out = PathBuf::new();

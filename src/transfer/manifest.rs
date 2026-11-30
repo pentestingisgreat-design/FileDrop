@@ -92,7 +92,10 @@ pub fn prepare_send(selected: &[PathBuf], sender: &str) -> Result<PreparedSend> 
     let mut entries: Vec<(FileEntry, PathBuf)> = Vec::with_capacity(collected.len());
     let mut total_bytes = 0u64;
     for (relative, absolute) in collected {
-        let safe = sanitize_relative(&relative.to_string_lossy())
+        // Windows relative paths stringify with backslashes; the wire format is
+        // always `/`-separated, so normalize before validating.
+        let relative_slash = relative.to_string_lossy().replace('\\', "/");
+        let safe = sanitize_relative(&relative_slash)
             .map_err(|e| Error::security(format!("unsafe local path: {e}")))?;
         let mut unique = safe.clone();
         if used.contains(&unique) {
