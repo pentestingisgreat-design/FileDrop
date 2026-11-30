@@ -4,7 +4,7 @@
 use std::io::{self, IsTerminal};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use chrono::{DateTime, Utc};
@@ -80,7 +80,9 @@ pub struct App {
     status_until: Option<Instant>,
     pub(crate) device_name: String,
     pub(crate) device_id: String,
-    pub(crate) local_ip: Option<std::net::IpAddr>,
+    /// Every address the receiver is reachable on, best first. Shared with the
+    /// network monitor so the UI follows Wi-Fi/Ethernet changes.
+    pub(crate) local_ips: Arc<Mutex<Vec<std::net::IpAddr>>>,
     pub(crate) server_error: Option<String>,
     pub(crate) fingerprint: Option<String>,
     pub(crate) receiver: Option<Arc<crate::network::server::ReceiverState>>,
@@ -96,7 +98,7 @@ pub struct App {
     events_tx: mpsc::UnboundedSender<AppEvent>,
     events_rx: mpsc::UnboundedReceiver<AppEvent>,
     runtime: tokio::runtime::Runtime,
-    pub(crate) server: Option<RunningServer>,
+    pub(crate) server: Option<Arc<RunningServer>>,
     shutdown: Arc<AtomicBool>,
     _log_guard: Option<WorkerGuard>,
 }
@@ -121,9 +123,9 @@ impl App {
         let (events_tx, events_rx) = mpsc::unbounded_channel();
 
         let mut receiver = None;
-        let mut server = None;
+        let mut server: Option<Arc<RunningServer>> = None;
         let mut fingerprint = None;
-        let mut local_ip = None;
+        let local_ips = Arc::new(Mutex::new(Vec::new()));
         let mut server_error = None;
         let tailscale_state = if config.tailscale_enabled {
             tailscale::detect()
@@ -138,7 +140,9 @@ impl App {
                 config.tailscale_enabled,
             ) {
                 Ok(ips) => {
-                    local_ip = ips.first().copied();
+                    if let Ok(mut guard) = local_ips.lock() {
+                        *guard = ips.clone();
+                    }
                     match crate::network::load_or_create_identity(&storage::identity_dir()) {
                         Ok(identity) => {
                             fingerprint = Some(identity.fingerprint.clone());
@@ -164,6 +168,15 @@ impl App {
                                             tracing::warn!(error = %err, "discovery responder stopped");
                                         }
                                     });
+                                    let running = Arc::new(running);
+                                    spawn_network_monitor(
+                                        &runtime,
+                                        running.clone(),
+                                        local_ips.clone(),
+                                        config.network_interface.clone(),
+                                        config.tailscale_enabled,
+                                        shutdown.clone(),
+                                    );
                                     receiver = Some(state);
                                     server = Some(running);
                                 }
@@ -251,7 +264,7 @@ impl App {
             status_until: None,
             device_name,
             device_id,
-            local_ip,
+            local_ips,
             server_error,
             fingerprint,
             receiver,
@@ -271,6 +284,14 @@ impl App {
             shutdown,
             _log_guard: log_guard,
         })
+    }
+
+    /// Best address other devices can reach this machine on.
+    pub(crate) fn primary_ip(&self) -> Option<std::net::IpAddr> {
+        self.local_ips
+            .lock()
+            .ok()
+            .and_then(|guard| guard.first().copied())
     }
 
     pub fn run(mut self) -> Result<()> {
@@ -987,6 +1008,57 @@ fn fail_progress(progress: &crate::transfer::ProgressHandle, message: &str) {
     p.phase = "failed".to_string();
     p.error = Some(message.to_string());
     p.finished = true;
+}
+
+/// Keep listeners in step with the machine's network.
+///
+/// Laptops change address when Wi-Fi reconnects, and a phone can appear on a
+/// different adapter than the one that existed at startup. Every ten seconds
+/// the usable LAN set is recomputed; new addresses get a listener, addresses
+/// that disappeared are shut down, and the UI list follows. Tailscale addresses
+/// are recomputed in the same pass, so starting or stopping the daemon is picked
+/// up without a restart.
+fn spawn_network_monitor(
+    runtime: &tokio::runtime::Runtime,
+    server: Arc<RunningServer>,
+    shared: Arc<Mutex<Vec<std::net::IpAddr>>>,
+    interface: Option<String>,
+    include_tailscale: bool,
+    shutdown: Arc<AtomicBool>,
+) {
+    runtime.spawn(async move {
+        let mut current = shared.lock().map(|guard| guard.clone()).unwrap_or_default();
+        loop {
+            tokio::time::sleep(Duration::from_secs(10)).await;
+            if shutdown.load(Ordering::Relaxed) {
+                break;
+            }
+            let Ok(desired) = bind_ips(interface.as_deref(), include_tailscale) else {
+                continue;
+            };
+            if desired == current {
+                continue;
+            }
+            for ip in desired.iter().filter(|ip| !current.contains(ip)) {
+                match server.listen_on(*ip, 0) {
+                    Ok(addr) => tracing::info!(%addr, "listener added after network change"),
+                    Err(err) => {
+                        tracing::warn!(%ip, error = %err, "could not listen on a new address")
+                    }
+                }
+            }
+            for ip in current.iter().filter(|ip| !desired.contains(ip)) {
+                if server.stop_listening_on(*ip) {
+                    tracing::info!(%ip, "listener removed; address is no longer local");
+                }
+            }
+            if let Ok(mut guard) = shared.lock() {
+                *guard = desired.clone();
+            }
+            tracing::info!(addresses = ?desired, "local network addresses changed");
+            current = desired;
+        }
+    });
 }
 
 fn init_logging(config: &Config) -> Option<WorkerGuard> {

@@ -342,8 +342,14 @@ impl TransferClient {
             .map_err(|e| Error::network(format!("could not build request: {e}")))?;
         let response = tokio::time::timeout(timeout, self.client.request(request))
             .await
-            .map_err(|_| Error::network("request timed out"))?
-            .map_err(|e| Error::network(format!("connection failed: {e}")))?;
+            .map_err(|_| {
+                Error::network(format!(
+                    "no response from {} within {} s — the address may be unreachable, the receiver offline, or a firewall is dropping the connection",
+                    self.addr,
+                    timeout.as_secs().max(1)
+                ))
+            })?
+            .map_err(|e| Error::network(describe_connect_error(self.addr, &e)))?;
         let status = response.status();
         let bytes = response
             .into_body()
@@ -353,6 +359,37 @@ impl TransferClient {
             .to_bytes();
         Ok((status, bytes))
     }
+}
+
+/// Turn a low-level connection failure into something a person can act on.
+/// The generic "connection failed" text hides the difference between a closed
+/// port, a dropped firewall packet and an unreachable subnet.
+fn describe_connect_error(addr: SocketAddr, err: &hyper_util::client::legacy::Error) -> String {
+    match io_kind(err) {
+        Some(std::io::ErrorKind::ConnectionRefused) => format!(
+            "{addr} refused the connection — nothing is listening on that address (receiver offline, wrong interface or port, or blocked by Windows Firewall)"
+        ),
+        Some(std::io::ErrorKind::TimedOut) => format!(
+            "{addr} did not answer — the device is unreachable; check that both machines share this network and that the receiver is listening on that interface"
+        ),
+        Some(std::io::ErrorKind::HostUnreachable) | Some(std::io::ErrorKind::NetworkUnreachable) => {
+            format!(
+                "{addr} is not routable from this machine — check the subnet, VPN or network selection"
+            )
+        }
+        _ => format!("connection to {addr} failed: {err}"),
+    }
+}
+
+fn io_kind(err: &hyper_util::client::legacy::Error) -> Option<std::io::ErrorKind> {
+    let mut source: Option<&(dyn std::error::Error + 'static)> = Some(err);
+    while let Some(error) = source {
+        if let Some(io) = error.downcast_ref::<std::io::Error>() {
+            return Some(io.kind());
+        }
+        source = error.source();
+    }
+    None
 }
 
 fn empty_body() -> Body {

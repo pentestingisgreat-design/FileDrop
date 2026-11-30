@@ -31,6 +31,20 @@ All notable changes to FileDrop are documented here. The format follows
 
 - The receiver binds one listener per active address (LAN plus tailnet) with a
   single shared session, pairing and history state.
+
+### Fixed
+
+- Windows could bind and advertise the wrong address when a virtual adapter
+  (VirtualBox host-only, Docker bridge, hypervisor switch) had a lower interface
+  index than the real Wi-Fi/Ethernet adapter. Interface selection is now ranked:
+  interfaces with a default route first, virtual adapters dropped when a real LAN
+  interface exists, and every usable LAN address bound so a phone reaches the
+  machine whichever adapter it is on.
+- Listener addresses are recomputed every ten seconds, so Wi-Fi reconnects, DHCP
+  changes and starting or stopping Tailscale no longer leave a stale address.
+- Connection errors now name the address and distinguish refusal, unreachable
+  network and timeout instead of reporting a bare "request timed out".
+- `--check-config` lists the addresses that will be advertised.
 - `is_local_ip` now also accepts Tailscale's CGNAT and ULA ranges; pairing and
   certificate pinning remain mandatory for every peer.
 

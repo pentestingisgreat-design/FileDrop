@@ -7,10 +7,14 @@
   whenever the receiver is online.
 - Allow UDP port 45999 (discovery) and TCP port 45998 (transfer) through the host
   firewall, scoped to your LAN.
-- Check the selected interface in Settings. Auto-detection uses the first
-  non-loopback **private IPv4** address. VPN or Tailscale addresses
-  (`100.64.0.0/10`) are intentionally not selected; set `network_interface` to
-  `wlan0`/`eno1` if needed.
+- Check the addresses under Settings → Receiver. Auto-detection binds every
+  usable LAN IPv4 address and ranks the one with a default route first; virtual
+  adapters (VirtualBox host-only, Docker bridges, hypervisor switches) are
+  skipped when a real adapter exists. VPN or Tailscale addresses
+  (`100.64.0.0/10`) are handled separately. Set `network_interface` to
+  `wlan0`/`Wi-Fi`/`Ethernet` to force one adapter.
+- Verify what FileDrop sees with `filedrop --check-config`; it prints every
+  interface it will advertise.
 - Discovery is broadcast-based. Some Wi-Fi networks enable client isolation, which
   blocks device-to-device traffic.
 - Restart FileDrop after changing interface or port settings.

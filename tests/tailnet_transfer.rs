@@ -60,7 +60,7 @@ async fn transfer_over_the_tailnet_address() {
 
     let addr = server.local_addr;
     assert_eq!(addr.ip(), ip, "listener should sit on the tailnet address");
-    assert!(server.addrs.contains(&addr));
+    assert!(server.addrs().contains(&addr));
 
     let client = TransferClient::new(addr, &server.state.fingerprint).unwrap();
     let code = server.state.pairing_code();

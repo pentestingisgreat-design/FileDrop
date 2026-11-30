@@ -129,5 +129,7 @@ ISCC /DMyAppVersion=1.0.0 /DMySource="$PWD\target\release" /DMyOutputDir="$PWD\o
 | "FileDrop requires an interactive terminal" | Started with redirected stdout, for example from a service or a pipe. Run it in Windows Terminal, `cmd` or PowerShell. |
 | Other devices never appear | Firewall blocking UDP 45999, or the network is a guest/hotspot network with client isolation. Allow FileDrop on private networks; see [TROUBLESHOOTING.md](TROUBLESHOOTING.md). |
 | Receiver shows "offline" | Port 45998 is already in use. Change `listen_port` in the config, or stop the conflicting program. |
+| A phone times out although both are on the same Wi-Fi | Look at the address in the header or run `filedrop --check-config`. If it shows a VirtualBox/VMware/Hyper-V address (`192.168.56.x`, `172.x`, `10.0.2.x`), the wrong adapter was picked: update to 1.1.0, which ranks real LAN adapters first and binds all of them. `network_interface` in `config.toml` can force `Wi-Fi` or `Ethernet`. |
+| Worked yesterday, times out today | The laptop changed address (DHCP or a reconnect). FileDrop re-binds within ten seconds; if the header still shows the old address, the adapter is down. Reconnect Wi-Fi or run `ipconfig`. |
 | Transfer fails with "destination error" | The receive folder is read-only, on a disconnected network drive, or the path is too long. |
 | Garbled characters in the interface | Use Windows Terminal rather than the legacy console host, and make sure the font supports the characters. |

@@ -33,8 +33,23 @@ pub fn header(frame: &mut Frame, app: &App, area: Rect) {
         ),
         Span::styled(app.device_name.clone(), Style::new().fg(VALUE)),
     ];
-    match (&app.receiver, app.local_ip) {
-        (Some(state), _) => {
+    let primary = app.primary_ip();
+    match (&app.receiver, primary) {
+        (Some(state), Some(ip)) => {
+            spans.push(Span::styled("  ● ", Style::new().fg(GOOD)));
+            spans.push(Span::styled(
+                format!("receiving on {ip}:{}", state.listen_addr.port()),
+                Style::new().fg(GOOD),
+            ));
+            let pending = state.pending_count();
+            if pending > 0 {
+                spans.push(Span::styled(
+                    format!("  {pending} awaiting approval"),
+                    Style::new().fg(WARN).add_modifier(Modifier::BOLD),
+                ));
+            }
+        }
+        (Some(state), None) => {
             spans.push(Span::styled("  ● ", Style::new().fg(GOOD)));
             spans.push(Span::styled(
                 format!("receiving on {}", state.listen_addr),
@@ -48,7 +63,7 @@ pub fn header(frame: &mut Frame, app: &App, area: Rect) {
                 ));
             }
         }
-        (None, Some(ip)) => {
+        (None, Some(ref ip)) => {
             spans.push(Span::styled("  ● ", Style::new().fg(BAD)));
             spans.push(Span::styled(
                 format!("receiver offline ({ip} selected)"),

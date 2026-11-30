@@ -97,7 +97,7 @@ fn render_devices(frame: &mut Frame, app: &App, area: Rect) {
             format!(
                 "{} ({})",
                 app.device_name,
-                app.local_ip
+                app.primary_ip()
                     .map(|ip| ip.to_string())
                     .unwrap_or_else(|| "offline".to_string())
             ),

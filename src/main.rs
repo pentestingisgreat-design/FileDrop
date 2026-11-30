@@ -45,6 +45,26 @@ fn main() -> ExitCode {
                     println!("  receive_dir   : {}", cfg.receive_dir.display());
                     println!("  listen_port   : {}", cfg.listen_port);
                     println!("  discovery_port: {}", cfg.discovery_port);
+                    println!("  lan_addresses :");
+                    let lan = filedrop::network::interfaces::usable_lan();
+                    if lan.is_empty() {
+                        println!("                  none (receiver will listen on 127.0.0.1 only)");
+                    }
+                    for iface in &lan {
+                        println!(
+                            "                  {} · {} · {}",
+                            iface.name,
+                            iface.ip,
+                            if iface.has_gateway {
+                                "default route"
+                            } else {
+                                "no gateway"
+                            }
+                        );
+                    }
+                    if let Some(primary) = lan.first() {
+                        println!("  advertised    : {}:{}", primary.ip, cfg.listen_port);
+                    }
                     if cfg.tailscale_enabled {
                         let tailnet = filedrop::network::tailscale::detect();
                         println!("  tailscale     : {}", tailnet.summary());

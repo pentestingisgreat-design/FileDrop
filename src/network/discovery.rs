@@ -284,14 +284,17 @@ fn sanitize_name(name: &str) -> String {
     }
 }
 
-/// Broadcast addresses for every usable IPv4 interface, plus the limited
-/// broadcast address as a fallback.
+/// Broadcast addresses for the usable LAN interfaces, plus the limited
+/// broadcast address as a fallback. Virtual adapters (VirtualBox host-only,
+/// Docker bridges, hypervisor switches) are skipped: their broadcasts reach no
+/// other device and only add noise.
 pub fn broadcast_targets(port: u16) -> Vec<SocketAddr> {
+    let usable = crate::network::interfaces::lan_ipv4();
     let mut targets = Vec::new();
     if let Ok(interfaces) = if_addrs::get_if_addrs() {
         for interface in interfaces {
             if let if_addrs::IfAddr::V4(v4) = interface.addr {
-                if v4.ip.is_loopback() {
+                if !usable.contains(&v4.ip) {
                     continue;
                 }
                 if let Some(broadcast) = v4.broadcast {

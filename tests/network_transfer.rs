@@ -333,3 +333,22 @@ async fn cancellation_mid_transfer_is_recorded() {
 
 #[allow(dead_code)]
 fn _state_is_send(_: Arc<ReceiverState>) {}
+
+/// The receiver keeps a listener per usable address; the network monitor uses
+/// this to follow Wi-Fi/Ethernet changes without dropping sessions.
+#[tokio::test]
+async fn listeners_can_be_added_and_removed_at_runtime() {
+    let h = harness(10).await;
+    let primary = h.server.local_addr;
+
+    // Already-bound addresses are a no-op, not an error or a second listener.
+    assert_eq!(h.server.listen_on(primary.ip(), 0).unwrap(), primary);
+    assert_eq!(h.server.addrs(), vec![primary]);
+
+    // Removing an address that was never bound changes nothing.
+    let absent: std::net::IpAddr = "203.0.113.9".parse().unwrap();
+    assert!(!h.server.stop_listening_on(absent));
+    assert_eq!(h.server.addrs(), vec![primary]);
+
+    assert!(h.server.summaries()[0].starts_with("https://"));
+}

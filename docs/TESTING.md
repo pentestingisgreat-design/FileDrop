@@ -21,8 +21,10 @@ binary built at `target/release/filedrop`.
 
 Windows and Android results are reported separately: Windows is built and tested
 in CI on `windows-latest` (compilation, unit tests, release build, version
-resource and portable packaging), but no Windows hardware was available here to
-run a transfer. Android runs `testReleaseUnitTest`, builds the release APK and
+resource, signing and portable packaging), but no Windows hardware was available
+here to run a transfer. Interface ranking and the per-address listener machinery
+are covered by unit and integration tests that run on Linux; the Windows adapters
+that feed them are exercised by CI compilation only. Android runs `testReleaseUnitTest`, builds the release APK and
 compiles the instrumentation tests in CI.
 
 The integration suite starts the real TLS receiver and drives it with the real
@@ -121,6 +123,26 @@ the Linux host to the emulator's HTTPS receiver; the receiver saw a local peer.
 A second API-35 emulator was started, but the 7.6 GB host killed the first
 emulator under memory pressure before the sender test could run. The
 Android↔Android result above is same-device loopback, not a two-device pass.
+
+## Windows hardware checklist
+
+These need the real Windows machine; CI only proves the source compiles, the unit
+suite passes and the installer builds.
+
+1. `filedrop --check-config` prints the Wi-Fi address (`192.168.10.11` in the
+   reported setup) as the first LAN address, with the VirtualBox adapter absent.
+2. Send from Windows to Android on the same Wi-Fi: Android appears labelled
+   `LAN`, transfer completes, received file hash matches.
+3. Send from Android to Windows: the header shows the Wi-Fi address and port, the
+   pairing code is accepted, the transfer lands in `Downloads\FileDrop`.
+4. With the VirtualBox host-only adapter enabled, receiving still works through
+   Wi-Fi (the regression that motivated this build).
+5. Disable Wi-Fi, re-enable it, wait ~15 s: the header updates and a new transfer
+   succeeds without restarting FileDrop.
+6. Decline the installer's firewall step once: Windows prompts on first receive;
+   allow on private networks and confirm the transfer works.
+7. Switch the Wi-Fi profile to Public: receiving is blocked by the firewall rule
+   (expected); switching back to Private restores it.
 
 ## Not verified
 

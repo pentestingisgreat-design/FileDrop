@@ -72,9 +72,12 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
         Line::from(""),
         widgets::label_value(
             "Receiver",
-            match &app.receiver {
-                Some(state) => format!("online at https://{}", state.listen_addr),
-                None => "offline (see Receive Files)".to_string(),
+            match (&app.receiver, app.primary_ip()) {
+                (Some(state), Some(ip)) => {
+                    format!("online at https://{ip}:{}", state.listen_addr.port())
+                }
+                (Some(state), None) => format!("online at https://{}", state.listen_addr),
+                (None, _) => "offline (see Receive Files)".to_string(),
             },
         ),
         widgets::label_value("Tailscale", app.tailscale.summary()),
@@ -84,7 +87,7 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
         .as_ref()
         .map(|server| {
             server
-                .addrs
+                .addrs()
                 .iter()
                 .skip(1)
                 .map(|a| a.to_string())

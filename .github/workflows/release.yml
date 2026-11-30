@@ -243,8 +243,17 @@ jobs:
           if [ -f ".github/RELEASE_NOTES/$TAG.md" ]; then
             notes=(--notes-file ".github/RELEASE_NOTES/$TAG.md")
           fi
-          gh release create "$TAG" artifacts/* \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "FileDrop $version" \
-            "${notes[@]}" \
-            --verify-tag
+          # Re-tagging an existing version replaces its artifacts instead of
+          # opening a second release, so a broken build cannot stay online.
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" artifacts/* --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" \
+              --title "FileDrop $version" \
+              "${notes[@]}"
+          else
+            gh release create "$TAG" artifacts/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "FileDrop $version" \
+              "${notes[@]}" \
+              --verify-tag
+          fi

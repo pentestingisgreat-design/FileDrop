@@ -1,8 +1,8 @@
 //! Authenticated HTTPS receiver.
 //!
 //! Security model:
-//! * the listener binds to one selected local interface (never `0.0.0.0` by
-//!   default) and every handler rejects non-local peer addresses;
+//! * listeners bind to the machine's usable local interfaces (never `0.0.0.0`)
+//!   and every handler rejects non-local peer addresses;
 //! * pairing requires a short-lived code and is rate limited per address;
 //! * every transfer must be approved by the receiver in the TUI;
 //! * incoming paths are sanitized and written to a temporary directory before
@@ -996,26 +996,91 @@ async fn cancel_session(
 /// therefore identical no matter which path a sender used.
 pub struct RunningServer {
     pub state: Arc<ReceiverState>,
-    /// Primary address, advertised over local discovery.
+    /// Primary address, shown in the UI and used for the advertised port.
     pub local_addr: SocketAddr,
-    /// Every address that accepted a listener, primary first.
-    pub addrs: Vec<SocketAddr>,
-    pub handles: Vec<axum_server::Handle>,
-    pub joins: Vec<tokio::task::JoinHandle<()>>,
+    listeners: Mutex<Vec<Listener>>,
+    tls: axum_server::tls_rustls::RustlsConfig,
+}
+
+struct Listener {
+    addr: SocketAddr,
+    handle: axum_server::Handle,
 }
 
 impl RunningServer {
-    pub fn shutdown(&self) {
-        for handle in &self.handles {
-            handle.graceful_shutdown(Some(Duration::from_secs(1)));
-        }
+    /// Every address that currently accepts a listener, primary first.
+    pub fn addrs(&self) -> Vec<SocketAddr> {
+        let guard = discovery::lock(&self.listeners);
+        guard.iter().map(|listener| listener.addr).collect()
     }
 
     pub fn summaries(&self) -> Vec<String> {
-        self.addrs
+        self.addrs()
             .iter()
             .map(|addr| format!("https://{addr}"))
             .collect()
+    }
+
+    /// Start an additional listener on `ip`, for example after Wi-Fi reconnects
+    /// with a different address. Returns the bound address; binding twice on the
+    /// same address is a no-op.
+    pub fn listen_on(&self, ip: IpAddr, port: u16) -> Result<SocketAddr> {
+        let port = if port == 0 {
+            self.local_addr.port()
+        } else {
+            port
+        };
+        {
+            let guard = discovery::lock(&self.listeners);
+            if let Some(existing) = guard.iter().find(|listener| listener.addr.ip() == ip) {
+                return Ok(existing.addr);
+            }
+        }
+        let listener = std::net::TcpListener::bind(SocketAddr::new(ip, port)).map_err(|e| {
+            Error::network(format!("cannot bind HTTPS listener on {ip}:{port}: {e}"))
+        })?;
+        listener.set_nonblocking(true)?;
+        let addr = listener.local_addr()?;
+        let handle = axum_server::Handle::new();
+        let app = router(self.state.clone());
+        let server =
+            axum_server::from_tcp_rustls(listener, self.tls.clone()).handle(handle.clone());
+        tokio::spawn(async move {
+            if let Err(err) = server
+                .serve(app.into_make_service_with_connect_info::<SocketAddr>())
+                .await
+            {
+                tracing::error!(error = %err, addr = %addr, "receiver server stopped");
+            }
+        });
+        tracing::info!(addr = %addr, "receiver HTTPS server listening");
+        discovery::lock(&self.listeners).push(Listener { addr, handle });
+        Ok(addr)
+    }
+
+    /// Stop accepting connections on `ip` (the network went away).
+    pub fn stop_listening_on(&self, ip: IpAddr) -> bool {
+        let mut guard = discovery::lock(&self.listeners);
+        let before = guard.len();
+        guard.retain(|listener| {
+            if listener.addr.ip() != ip {
+                return true;
+            }
+            listener
+                .handle
+                .graceful_shutdown(Some(Duration::from_millis(500)));
+            false
+        });
+        before != guard.len()
+    }
+
+    pub fn shutdown(&self) {
+        let guard = discovery::lock(&self.listeners);
+        for listener in guard.iter() {
+            listener
+                .handle
+                .graceful_shutdown(Some(Duration::from_secs(1)));
+        }
     }
 }
 
@@ -1100,16 +1165,19 @@ pub fn start_server_multi(
     )?;
     let tls = server_config(&identity)?;
     let tls_config = axum_server::tls_rustls::RustlsConfig::from_config(tls);
-    let mut addrs = Vec::new();
-    let mut handles = Vec::new();
-    let mut joins = Vec::new();
+    let current = RunningServer {
+        state: state.clone(),
+        local_addr,
+        listeners: Mutex::new(Vec::new()),
+        tls: tls_config,
+    };
     for listener in listeners {
         let addr = listener.local_addr()?;
         let handle = axum_server::Handle::new();
         let app = router(state.clone());
         let server =
-            axum_server::from_tcp_rustls(listener, tls_config.clone()).handle(handle.clone());
-        let join = tokio::spawn(async move {
+            axum_server::from_tcp_rustls(listener, current.tls.clone()).handle(handle.clone());
+        tokio::spawn(async move {
             if let Err(err) = server
                 .serve(app.into_make_service_with_connect_info::<SocketAddr>())
                 .await
@@ -1118,15 +1186,7 @@ pub fn start_server_multi(
             }
         });
         tracing::info!(addr = %addr, "receiver HTTPS server listening");
-        addrs.push(addr);
-        handles.push(handle);
-        joins.push(join);
+        discovery::lock(&current.listeners).push(Listener { addr, handle });
     }
-    Ok(RunningServer {
-        state,
-        local_addr,
-        addrs,
-        handles,
-        joins,
-    })
+    Ok(current)
 }
