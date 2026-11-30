@@ -90,6 +90,14 @@ pub enum PathError {
     NoComponents,
     #[error("path contains a backslash")]
     Backslash,
+    #[error("file name is reserved by Windows")]
+    WindowsReservedName,
+    #[error("file name contains characters Windows cannot store")]
+    WindowsInvalidCharacter,
+    #[error("file name ends with a dot or space, which Windows strips")]
+    WindowsTrailingDotOrSpace,
+    #[error("resulting path is too long for Windows")]
+    WindowsPathTooLong,
 }
 
 impl PathError {

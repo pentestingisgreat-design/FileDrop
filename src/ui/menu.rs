@@ -77,7 +77,23 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
                 None => "offline (see Receive Files)".to_string(),
             },
         ),
+        widgets::label_value("Tailscale", app.tailscale.summary()),
     ];
+    if let Some(extra) = app
+        .server
+        .as_ref()
+        .map(|server| {
+            server
+                .addrs
+                .iter()
+                .skip(1)
+                .map(|a| a.to_string())
+                .collect::<Vec<_>>()
+        })
+        .filter(|addrs| !addrs.is_empty())
+    {
+        lines.push(widgets::label_value("Also listening", extra.join(", ")));
+    }
     if let Some(fingerprint) = &app.fingerprint {
         lines.push(Line::from(vec![
             Span::styled("Certificate pin       ", Style::new().fg(MUTED)),
@@ -101,7 +117,7 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
     }
     lines.push(Line::from(""));
     lines.push(Line::from(Span::styled(
-        "Everything stays on your local network. Transfers are encrypted with TLS and pinned to the receiver's certificate fingerprint.",
+        "Transfers run over your LAN or your Tailscale tailnet, never a FileDrop server. Traffic is encrypted with TLS and pinned to the receiver's certificate fingerprint.",
         Style::new().fg(MUTED),
     )));
     let paragraph = Paragraph::new(lines)

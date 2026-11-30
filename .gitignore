@@ -19,3 +19,5 @@ keystore.properties
 .idea/
 .vscode/
 .DS_Store
+
+/out/

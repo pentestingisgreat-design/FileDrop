@@ -19,7 +19,8 @@ use tracing_subscriber::EnvFilter;
 use crate::config::Config;
 use crate::error::{Error, Result};
 use crate::network::{
-    discovery, select_bind_ip, start_server, DiscoveryBoard, RunningServer, TransferClient,
+    bind_ips, discovery, start_server_multi, tailscale, DiscoveryBoard, RunningServer,
+    TailscaleState, TransferClient,
 };
 use crate::organizer::{execute, preview, Categorizer, JournalStore};
 use crate::screens::{ConfirmKind, OrganizerScreen, SendScreen, SendStep, SortMode};
@@ -91,10 +92,11 @@ pub struct App {
     pub(crate) history_selected: usize,
     pub(crate) settings_selected: usize,
     pub(crate) board: Arc<DiscoveryBoard>,
+    pub(crate) tailscale: TailscaleState,
     events_tx: mpsc::UnboundedSender<AppEvent>,
     events_rx: mpsc::UnboundedReceiver<AppEvent>,
     runtime: tokio::runtime::Runtime,
-    server: Option<RunningServer>,
+    pub(crate) server: Option<RunningServer>,
     shutdown: Arc<AtomicBool>,
     _log_guard: Option<WorkerGuard>,
 }
@@ -123,22 +125,31 @@ impl App {
         let mut fingerprint = None;
         let mut local_ip = None;
         let mut server_error = None;
+        let tailscale_state = if config.tailscale_enabled {
+            tailscale::detect()
+        } else {
+            TailscaleState::default()
+        };
 
         {
             let _enter = runtime.enter();
-            match select_bind_ip(config.network_interface.as_deref()) {
-                Ok(ip) => {
-                    local_ip = Some(ip);
+            match bind_ips(
+                config.network_interface.as_deref(),
+                config.tailscale_enabled,
+            ) {
+                Ok(ips) => {
+                    local_ip = ips.first().copied();
                     match crate::network::load_or_create_identity(&storage::identity_dir()) {
                         Ok(identity) => {
                             fingerprint = Some(identity.fingerprint.clone());
-                            match start_server(
+                            match start_server_multi(
                                 device_id.clone(),
                                 device_name.clone(),
                                 identity,
-                                ip,
+                                ips,
                                 config.listen_port,
                                 config.clone(),
+                                storage::history_path(),
                             ) {
                                 Ok(running) => {
                                     let state = running.state.clone();
@@ -188,6 +199,31 @@ impl App {
                     }
                 }
             });
+
+            if config.tailscale_enabled {
+                let board_task = board.clone();
+                let sd = shutdown.clone();
+                let discovery_port = config.discovery_port;
+                let manual = config.tailnet_peers.clone();
+                runtime.spawn(async move {
+                    loop {
+                        if sd.load(Ordering::Relaxed) {
+                            break;
+                        }
+                        if let Err(err) = discovery::run_tailnet_prober(
+                            board_task.clone(),
+                            discovery_port,
+                            manual.clone(),
+                            sd.clone(),
+                        )
+                        .await
+                        {
+                            tracing::warn!(error = %err, "tailnet discovery stopped; retrying");
+                            tokio::time::sleep(Duration::from_secs(5)).await;
+                        }
+                    }
+                });
+            }
         }
 
         let history = HistoryStore::load(storage::history_path());
@@ -227,6 +263,7 @@ impl App {
             history_selected: 0,
             settings_selected: 0,
             board,
+            tailscale: tailscale_state,
             events_tx,
             events_rx,
             runtime,

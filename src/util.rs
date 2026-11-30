@@ -53,6 +53,14 @@ pub fn format_eta(secs: Option<u64>) -> String {
 
 /// Best-effort machine name used for discovery advertisements.
 pub fn hostname() -> String {
+    // Windows has no /etc/hostname; COMPUTERNAME is always set by the OS.
+    if cfg!(windows) {
+        if let Ok(name) = std::env::var("COMPUTERNAME") {
+            if !name.trim().is_empty() {
+                return name.trim().to_string();
+            }
+        }
+    }
     if let Ok(name) = std::fs::read_to_string("/etc/hostname") {
         let name = name.trim();
         if !name.is_empty() {
@@ -60,6 +68,7 @@ pub fn hostname() -> String {
         }
     }
     std::env::var("HOSTNAME")
+        .or_else(|_| std::env::var("COMPUTERNAME"))
         .ok()
         .filter(|s| !s.trim().is_empty())
         .unwrap_or_else(|| "filedrop-device".to_string())

@@ -18,8 +18,36 @@ use crate::security::paths::is_local_ip;
 
 const DEVICE_TTL: Duration = Duration::from_secs(15);
 const SCAN_INTERVAL: Duration = Duration::from_secs(2);
+const TAILNET_PROBE_INTERVAL: Duration = Duration::from_secs(5);
+const TAILNET_REFRESH: Duration = Duration::from_secs(60);
+const TAILNET_REPLY_WINDOW: Duration = Duration::from_millis(300);
 const RECV_TIMEOUT: Duration = Duration::from_millis(400);
 const MAX_PACKET: usize = 4096;
+
+/// How a device was reached. LAN covers Wi-Fi, Ethernet and mobile hotspots;
+/// Tailscale covers the private overlay network.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Transport {
+    Lan,
+    Tailscale,
+}
+
+impl Transport {
+    pub fn label(self) -> &'static str {
+        match self {
+            Transport::Lan => "LAN",
+            Transport::Tailscale => "Tailscale",
+        }
+    }
+
+    pub fn of(ip: IpAddr) -> Self {
+        if crate::security::paths::is_tailnet_ip(ip) {
+            Transport::Tailscale
+        } else {
+            Transport::Lan
+        }
+    }
+}
 
 #[derive(Debug, Clone)]
 pub struct DiscoveredDevice {
@@ -29,11 +57,26 @@ pub struct DiscoveredDevice {
     pub addr: SocketAddr,
     pub fingerprint: String,
     pub last_seen: Instant,
+    pub transport: Transport,
 }
 
 impl DiscoveredDevice {
     pub fn display_name(&self) -> String {
-        format!("{} ({})", self.name, self.addr.ip())
+        format!(
+            "{}\n    {} · {}",
+            self.name,
+            self.addr,
+            self.transport.label()
+        )
+    }
+
+    pub fn one_line(&self) -> String {
+        format!(
+            "{} · {} · {}",
+            self.name,
+            self.addr.ip(),
+            self.transport.label()
+        )
     }
 }
 
@@ -139,25 +182,9 @@ pub async fn run_scanner(
                 if !is_local_ip(from.ip()) {
                     continue;
                 }
-                let Ok(reply) = serde_json::from_slice::<DiscoveryReply>(&buffer[..len]) else {
-                    continue;
-                };
-                if reply.magic != DISCOVERY_REPLY_MAGIC
-                    || reply.id.is_empty()
-                    || reply.port == 0
-                    || reply.fingerprint.len() != 64
-                    || !reply.fingerprint.bytes().all(|b| b.is_ascii_hexdigit())
-                {
-                    continue;
+                if let Some(device) = parse_reply(&buffer[..len], from.ip()) {
+                    board.upsert(device);
                 }
-                board.upsert(DiscoveredDevice {
-                    id: reply.id,
-                    name: sanitize_name(&reply.name),
-                    version: reply.version,
-                    addr: SocketAddr::new(from.ip(), reply.port),
-                    fingerprint: reply.fingerprint.to_ascii_lowercase(),
-                    last_seen: Instant::now(),
-                });
             }
             Ok(Err(err)) => {
                 tracing::debug!(error = %err, "discovery socket error");
@@ -165,6 +192,85 @@ pub async fn run_scanner(
             Err(_) => {}
         }
         board.prune();
+    }
+    Ok(())
+}
+
+/// Validate and convert a discovery reply into a device entry.
+pub fn parse_reply(bytes: &[u8], from: IpAddr) -> Option<DiscoveredDevice> {
+    let reply = serde_json::from_slice::<DiscoveryReply>(bytes).ok()?;
+    if reply.magic != DISCOVERY_REPLY_MAGIC
+        || reply.id.is_empty()
+        || reply.port == 0
+        || reply.fingerprint.len() != 64
+        || !reply.fingerprint.bytes().all(|b| b.is_ascii_hexdigit())
+    {
+        return None;
+    }
+    Some(DiscoveredDevice {
+        id: reply.id,
+        name: sanitize_name(&reply.name),
+        version: reply.version,
+        addr: SocketAddr::new(from, reply.port),
+        fingerprint: reply.fingerprint.to_ascii_lowercase(),
+        last_seen: Instant::now(),
+        transport: Transport::of(from),
+    })
+}
+
+/// Discover FileDrop devices over a tailnet.
+///
+/// Broadcast does not cross Tailscale, so every online peer reported by the
+/// local daemon (plus any manually configured peer) receives a unicast probe on
+/// the discovery port and answers with its advertisement. That reply carries the
+/// certificate fingerprint, so the normal pinned-TLS flow works unchanged.
+pub async fn run_tailnet_prober(
+    board: Arc<DiscoveryBoard>,
+    discovery_port: u16,
+    manual_peers: Vec<String>,
+    shutdown: Arc<AtomicBool>,
+) -> Result<()> {
+    let socket = UdpSocket::bind(("0.0.0.0", 0)).await?;
+    let mut buffer = [0u8; MAX_PACKET];
+    let mut targets: Vec<SocketAddr> = Vec::new();
+    let mut last_refresh: Option<Instant> = None;
+    while !shutdown.load(Ordering::Relaxed) {
+        if last_refresh.is_none_or(|t| t.elapsed() >= TAILNET_REFRESH) {
+            targets.clear();
+            let state = crate::network::tailscale::detect();
+            for peer in state.reachable_peers() {
+                if let Some(ip) = peer.primary_ip() {
+                    targets.push(SocketAddr::new(ip, discovery_port));
+                }
+            }
+            for entry in &manual_peers {
+                match crate::network::tailscale::resolve_peer(entry, discovery_port) {
+                    Ok(addrs) => targets.extend(addrs),
+                    Err(err) => {
+                        tracing::warn!(peer = %entry, error = %err, "manual tailnet peer unusable")
+                    }
+                }
+            }
+            targets.dedup();
+            last_refresh = Some(Instant::now());
+        }
+        for target in &targets {
+            let _ = socket.send_to(DISCOVERY_MAGIC.as_bytes(), target).await;
+        }
+        let deadline = Instant::now() + TAILNET_REPLY_WINDOW;
+        while Instant::now() < deadline {
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            match tokio::time::timeout(remaining, socket.recv_from(&mut buffer)).await {
+                Ok(Ok((len, from))) => {
+                    if let Some(device) = parse_reply(&buffer[..len], from.ip()) {
+                        board.upsert(device);
+                    }
+                }
+                _ => break,
+            }
+        }
+        board.prune();
+        tokio::time::sleep(TAILNET_PROBE_INTERVAL).await;
     }
     Ok(())
 }
@@ -221,6 +327,7 @@ mod tests {
             addr: "127.0.0.1:1".parse().unwrap(),
             fingerprint: "a".repeat(64),
             last_seen: Instant::now(),
+            transport: Transport::Lan,
         });
         board.upsert(DiscoveredDevice {
             id: "b".into(),
@@ -229,6 +336,7 @@ mod tests {
             addr: "192.168.1.5:1".parse().unwrap(),
             fingerprint: "b".repeat(64),
             last_seen: Instant::now(),
+            transport: Transport::Lan,
         });
         board.upsert(DiscoveredDevice {
             id: "a".into(),
@@ -237,11 +345,30 @@ mod tests {
             addr: "192.168.1.6:1".parse().unwrap(),
             fingerprint: "c".repeat(64),
             last_seen: Instant::now(),
+            transport: Transport::Lan,
         });
         let list = board.snapshot();
         assert_eq!(list.len(), 2);
         assert_eq!(list[0].name, "Apple");
         assert_eq!(list[1].name, "zebra");
+    }
+
+    #[test]
+    fn replies_over_a_tailnet_address_are_labelled_as_tailscale() {
+        let payload = br#"{"id":"dev-1","name":"desktop","port":45998,
+            "fingerprint":"6a003cb8c95a2cda771348ec08245cb02f30bd73f19a6ab4ab0cc41cad220806"}"#;
+        let lan = parse_reply(payload, "192.168.1.20".parse().unwrap()).unwrap();
+        assert_eq!(lan.transport, Transport::Lan);
+        let tailnet = parse_reply(payload, "100.101.7.9".parse().unwrap()).unwrap();
+        assert_eq!(tailnet.transport, Transport::Tailscale);
+        assert!(tailnet.one_line().contains("Tailscale"));
+    }
+
+    #[test]
+    fn malformed_replies_are_ignored() {
+        assert!(parse_reply(b"{}", "192.168.1.20".parse().unwrap()).is_none());
+        let bad_pin = br#"{"id":"x","name":"y","port":1,"fingerprint":"zz"}"#;
+        assert!(parse_reply(bad_pin, "192.168.1.20".parse().unwrap()).is_none());
     }
 
     #[test]

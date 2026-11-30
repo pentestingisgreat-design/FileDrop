@@ -69,6 +69,18 @@ pub fn atomic_write(path: &Path, contents: &[u8]) -> Result<()> {
         file.sync_all()?;
     }
     if let Err(err) = fs::rename(&tmp, path) {
+        // Windows refuses to rename over an existing file. Retrying after
+        // removing the destination keeps config saves and journal appends
+        // working; the window between the two calls is tiny and the temporary
+        // file still protects against a half-written result.
+        #[cfg(windows)]
+        {
+            if path.exists() && fs::remove_file(path).is_ok() {
+                if fs::rename(&tmp, path).is_ok() {
+                    return Ok(());
+                }
+            }
+        }
         let _ = fs::remove_file(&tmp);
         return Err(err.into());
     }

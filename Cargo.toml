@@ -3,11 +3,15 @@ name = "filedrop"
 version = "1.0.0"
 edition = "2021"
 rust-version = "1.85"
-description = "Keyboard-driven local network file sharing and Downloads organizer for Linux"
+description = "Local network and Tailscale file transfer with a Downloads organizer for Linux and Windows"
 license = "MIT"
 readme = "README.md"
 keywords = ["tui", "file-transfer", "local-network", "organizer"]
 categories = ["command-line-utilities", "network-programming"]
+build = "build.rs"
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
 
 [dependencies]
 axum = { version = "0.8", features = ["macros"] }

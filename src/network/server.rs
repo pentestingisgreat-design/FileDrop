@@ -686,6 +686,12 @@ impl ReceiverState {
             let mut result = Placement::Conflict;
             for _ in 0..5 {
                 let candidate = unique_path(&dest_root, &relative);
+                if let Err(err) = crate::security::paths::check_windows_path_length(&candidate) {
+                    result = Placement::CreateFailed(format!(
+                        "{err} (rename the destination or enable long paths)"
+                    ));
+                    break;
+                }
                 if let Some(parent) = candidate.parent() {
                     if let Err(err) = std::fs::create_dir_all(parent) {
                         result = Placement::CreateFailed(err.to_string());
@@ -983,16 +989,33 @@ async fn cancel_session(
 }
 
 /// A running receiver server.
+///
+/// A device can be reachable on several addresses at once (a LAN address and a
+/// Tailscale address), so the server keeps one listener per interface and one
+/// shared `ReceiverState`. Sessions, pairing codes and the transfer history are
+/// therefore identical no matter which path a sender used.
 pub struct RunningServer {
     pub state: Arc<ReceiverState>,
+    /// Primary address, advertised over local discovery.
     pub local_addr: SocketAddr,
-    pub handle: axum_server::Handle,
-    pub join: tokio::task::JoinHandle<()>,
+    /// Every address that accepted a listener, primary first.
+    pub addrs: Vec<SocketAddr>,
+    pub handles: Vec<axum_server::Handle>,
+    pub joins: Vec<tokio::task::JoinHandle<()>>,
 }
 
 impl RunningServer {
     pub fn shutdown(&self) {
-        self.handle.graceful_shutdown(Some(Duration::from_secs(1)));
+        for handle in &self.handles {
+            handle.graceful_shutdown(Some(Duration::from_secs(1)));
+        }
+    }
+
+    pub fn summaries(&self) -> Vec<String> {
+        self.addrs
+            .iter()
+            .map(|addr| format!("https://{addr}"))
+            .collect()
     }
 }
 
@@ -1026,13 +1049,47 @@ pub fn start_server_with_history(
     config: Config,
     history_path: PathBuf,
 ) -> Result<RunningServer> {
-    let listener = std::net::TcpListener::bind(SocketAddr::new(bind_ip, port)).map_err(|e| {
-        Error::network(format!(
-            "cannot bind HTTPS listener on {bind_ip}:{port}: {e}"
-        ))
-    })?;
-    listener.set_nonblocking(true)?;
-    let local_addr = listener.local_addr()?;
+    start_server_multi(
+        device_id,
+        device_name,
+        identity,
+        vec![bind_ip],
+        port,
+        config,
+        history_path,
+    )
+}
+
+/// Bind every address in `bind_ips`. The first address is required; additional
+/// addresses are best effort, so a machine without an active Tailscale interface
+/// still starts normally.
+pub fn start_server_multi(
+    device_id: String,
+    device_name: String,
+    identity: TlsIdentity,
+    bind_ips: Vec<IpAddr>,
+    port: u16,
+    config: Config,
+    history_path: PathBuf,
+) -> Result<RunningServer> {
+    let mut listeners = Vec::new();
+    for (index, ip) in bind_ips.iter().enumerate() {
+        match std::net::TcpListener::bind(SocketAddr::new(*ip, port)) {
+            Ok(listener) => {
+                listener.set_nonblocking(true)?;
+                listeners.push(listener);
+            }
+            Err(err) if index == 0 => {
+                return Err(Error::network(format!(
+                    "cannot bind HTTPS listener on {ip}:{port}: {err}"
+                )));
+            }
+            Err(err) => {
+                tracing::warn!(ip = %ip, error = %err, "extra listener not started");
+            }
+        }
+    }
+    let local_addr = listeners[0].local_addr()?;
     let state = ReceiverState::with_history(
         device_id,
         device_name,
@@ -1043,22 +1100,33 @@ pub fn start_server_with_history(
     )?;
     let tls = server_config(&identity)?;
     let tls_config = axum_server::tls_rustls::RustlsConfig::from_config(tls);
-    let handle = axum_server::Handle::new();
-    let app = router(state.clone());
-    let server = axum_server::from_tcp_rustls(listener, tls_config).handle(handle.clone());
-    let join = tokio::spawn(async move {
-        if let Err(err) = server
-            .serve(app.into_make_service_with_connect_info::<SocketAddr>())
-            .await
-        {
-            tracing::error!(error = %err, "receiver server stopped");
-        }
-    });
-    tracing::info!(addr = %local_addr, "receiver HTTPS server listening");
+    let mut addrs = Vec::new();
+    let mut handles = Vec::new();
+    let mut joins = Vec::new();
+    for listener in listeners {
+        let addr = listener.local_addr()?;
+        let handle = axum_server::Handle::new();
+        let app = router(state.clone());
+        let server =
+            axum_server::from_tcp_rustls(listener, tls_config.clone()).handle(handle.clone());
+        let join = tokio::spawn(async move {
+            if let Err(err) = server
+                .serve(app.into_make_service_with_connect_info::<SocketAddr>())
+                .await
+            {
+                tracing::error!(error = %err, addr = %addr, "receiver server stopped");
+            }
+        });
+        tracing::info!(addr = %addr, "receiver HTTPS server listening");
+        addrs.push(addr);
+        handles.push(handle);
+        joins.push(join);
+    }
     Ok(RunningServer {
         state,
         local_addr,
-        handle,
-        join,
+        addrs,
+        handles,
+        joins,
     })
 }

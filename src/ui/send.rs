@@ -48,8 +48,19 @@ fn render_devices(frame: &mut Frame, app: &App, area: Rect) {
                     Line::from(vec![
                         Span::styled("   ", Style::new()),
                         Span::styled(
-                            format!("{}  pin {}…", device.addr, &device.fingerprint[..12]),
-                            Style::new().fg(DIM),
+                            format!(
+                                "{}  ·  {}  ·  pin {}…",
+                                device.addr,
+                                device.transport.label(),
+                                &device.fingerprint[..12]
+                            ),
+                            Style::new().fg(
+                                if device.transport == crate::network::Transport::Tailscale {
+                                    GOOD
+                                } else {
+                                    DIM
+                                },
+                            ),
                         ),
                     ]),
                 ])
@@ -77,7 +88,9 @@ fn render_devices(frame: &mut Frame, app: &App, area: Rect) {
             Style::new().fg(ACCENT).add_modifier(Modifier::BOLD),
         )),
         Line::from(""),
-        Line::from("FileDrop advertises itself over UDP on your local network only. Public addresses are never accepted."),
+        Line::from("FileDrop discovers devices over your local network, and over your Tailscale tailnet when it is active. Public internet addresses are never accepted."),
+        Line::from(""),
+        widgets::label_value("Tailscale", app.tailscale.summary()),
         Line::from(""),
         widgets::label_value(
             "This device",
@@ -97,7 +110,7 @@ fn render_devices(frame: &mut Frame, app: &App, area: Rect) {
         )),
         Line::from(""),
         Line::from(Span::styled(
-            "No devices? Make sure both machines share the same LAN and no firewall blocks UDP 45999 / TCP 45998.",
+            "No devices? Make sure both machines share the same LAN or tailnet and no firewall blocks UDP 45999 / TCP 45998. Add a peer to tailnet_peers in the config if the tailnet cannot broadcast.",
             Style::new().fg(DIM),
         )),
     ];

@@ -21,6 +21,13 @@ pub struct Config {
     /// Optional network interface name (e.g. `wlan0`). Empty means auto-detect
     /// the first private IPv4 interface.
     pub network_interface: Option<String>,
+    /// Listen on, and discover peers through, an active Tailscale tailnet.
+    /// LAN transfers work identically when this is off.
+    pub tailscale_enabled: bool,
+    /// Extra tailnet peers to probe, as `host`, `host:port`, `100.x.y.z` or a
+    /// MagicDNS name. Useful when broadcast discovery is unavailable and the
+    /// local daemon does not report the peer.
+    pub tailnet_peers: Vec<String>,
     /// HTTPS port used for transfers.
     pub listen_port: u16,
     /// UDP port used for local network discovery.
@@ -62,6 +69,8 @@ impl Default for Config {
             downloads_dir: default_downloads_dir(),
             receive_dir: default_receive_dir(),
             network_interface: None,
+            tailscale_enabled: true,
+            tailnet_peers: Vec::new(),
             listen_port: 45_998,
             discovery_port: 45_999,
             max_file_size_mb: 0,
@@ -238,6 +247,16 @@ impl Config {
         if let Some(name) = &self.network_interface {
             if name.trim().is_empty() || name.contains(char::is_whitespace) {
                 return Err(Error::config("network_interface cannot be blank"));
+            }
+        }
+        for peer in &self.tailnet_peers {
+            if peer.trim().is_empty() {
+                return Err(Error::config("tailnet_peers cannot contain empty entries"));
+            }
+            if peer.contains(char::is_whitespace) || peer.chars().any(char::is_control) {
+                return Err(Error::config(format!(
+                    "tailnet_peers entry '{peer}' contains whitespace or control characters"
+                )));
             }
         }
         if self.organizer.categories.is_empty() {

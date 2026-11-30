@@ -9,6 +9,14 @@ receive_dir = "/home/alice/FileDrop"
 # Leave empty/omitted to auto-select the first private IPv4 interface.
 # network_interface = "wlan0"
 
+# Use an active Tailscale tailnet in addition to the local network. LAN-only
+# transfers keep working when this is false.
+tailscale_enabled = true
+
+# Extra tailnet peers to probe when broadcast discovery cannot reach them.
+# Entries may be Tailscale IPs, MagicDNS names or host:port pairs.
+# tailnet_peers = ["100.101.7.9", "desktop.example-tailnet.ts.net"]
+
 listen_port = 45998
 discovery_port = 45999
 

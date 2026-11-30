@@ -4,15 +4,17 @@ pub mod client;
 pub mod discovery;
 pub mod protocol;
 pub mod server;
+pub mod tailscale;
 pub mod tls;
 
 use std::net::{IpAddr, Ipv4Addr};
 
 use crate::error::{Error, Result};
 pub use client::TransferClient;
-pub use discovery::{DiscoveredDevice, DiscoveryBoard};
+pub use discovery::{DiscoveredDevice, DiscoveryBoard, Transport};
 pub use protocol::{DiscoveryReply, PROTOCOL_VERSION};
-pub use server::{start_server, ReceiverState, RunningServer};
+pub use server::{start_server, start_server_multi, ReceiverState, RunningServer};
+pub use tailscale::{TailnetPeer, TailscaleState};
 pub use tls::{load_or_create_identity, pinned_client_config, server_config, TlsIdentity};
 
 /// Pick the address the transfer server should bind to.
@@ -53,6 +55,25 @@ pub fn select_bind_ip(interface: Option<&str>) -> Result<IpAddr> {
         }
     }
     Ok(IpAddr::V4(Ipv4Addr::LOCALHOST))
+}
+
+/// Every address the transfer server should listen on.
+///
+/// The first entry is the LAN address used for discovery advertisements. When
+/// Tailscale is active its address is added, so a sender on the tailnet reaches
+/// the same device, same sessions and same pairing code without any extra
+/// configuration. Additional addresses are best effort.
+pub fn bind_ips(interface: Option<&str>, include_tailscale: bool) -> Result<Vec<IpAddr>> {
+    let primary = select_bind_ip(interface)?;
+    let mut ips = vec![primary];
+    if include_tailscale {
+        for ip in tailscale::local_tailnet_ips() {
+            if !ips.contains(&ip) {
+                ips.push(ip);
+            }
+        }
+    }
+    Ok(ips)
 }
 
 /// True when the selected address is loopback (offline / local only).

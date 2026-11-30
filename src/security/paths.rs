@@ -8,6 +8,16 @@ use crate::error::PathError;
 const MAX_DEPTH: usize = 32;
 const MAX_NAME_LEN: usize = 255;
 
+/// Windows refuses to create a file whose path exceeds this many UTF-16 code
+/// units without long-path support. Staying below it keeps received files
+/// accessible to ordinary tools.
+const MAX_WINDOWS_PATH_LEN: usize = 240;
+
+const WINDOWS_RESERVED_NAMES: [&str; 22] = [
+    "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8",
+    "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+];
+
 /// Validate a path that arrived over the network. Only relative, normalized
 /// paths consisting of ordinary components are accepted.
 ///
@@ -37,6 +47,11 @@ pub fn sanitize_relative(input: &str) -> std::result::Result<PathBuf, PathError>
                 if name.len() > MAX_NAME_LEN {
                     return Err(PathError::NameTooLong);
                 }
+                // Ubuntu, macOS and Android all allow names Windows cannot
+                // store. Rejecting them on Windows keeps a received file
+                // reachable instead of failing halfway through a session.
+                #[cfg(windows)]
+                validate_windows_component(&name)?;
                 out.push(name.as_ref());
                 depth += 1;
                 if depth > MAX_DEPTH {
@@ -108,14 +123,77 @@ pub fn is_local_ip(ip: IpAddr) -> bool {
 }
 
 fn is_local_v4(ip: Ipv4Addr) -> bool {
-    ip.is_private() || ip.is_loopback() || ip.is_link_local() || ip.is_unspecified()
+    ip.is_private()
+        || ip.is_loopback()
+        || ip.is_link_local()
+        || ip.is_unspecified()
+        || is_tailnet_v4(ip)
 }
 
 fn is_local_v6(ip: Ipv6Addr) -> bool {
     if let Some(v4) = ip.to_ipv4_mapped() {
         return is_local_v4(v4);
     }
-    ip.is_loopback() || ip.is_unique_local() || ip.is_unicast_link_local() || ip.is_unspecified()
+    ip.is_loopback()
+        || ip.is_unique_local()
+        || ip.is_unicast_link_local()
+        || ip.is_unspecified()
+        || is_tailnet_v6(ip)
+}
+
+/// True for addresses Tailscale hands out: 100.64.0.0/10 (the CGNAT range the
+/// daemon uses for every node) and its stable IPv6 prefix. These addresses are
+/// not routable from the public internet, but they are shared by carriers, so
+/// application-level pairing and certificate pinning remain mandatory.
+pub fn is_tailnet_ip(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(v4) => is_tailnet_v4(v4),
+        IpAddr::V6(v6) => is_tailnet_v6(v6),
+    }
+}
+
+fn is_tailnet_v4(ip: Ipv4Addr) -> bool {
+    let octets = ip.octets();
+    octets[0] == 100 && (64..=127).contains(&octets[1])
+}
+
+fn is_tailnet_v6(ip: Ipv6Addr) -> bool {
+    let segments = ip.segments();
+    segments[0] == 0xfd7a && segments[1] == 0x115c && segments[2] == 0xa1e0
+}
+
+/// Reject names Windows would refuse or silently rewrite. Kept public and
+/// platform-independent so the rules can be tested everywhere.
+pub fn validate_windows_component(name: &str) -> std::result::Result<(), PathError> {
+    if name.is_empty() {
+        return Err(PathError::Empty);
+    }
+    if name
+        .chars()
+        .any(|c| matches!(c, '<' | '>' | ':' | '"' | '|' | '?' | '*') || c.is_ascii_control())
+    {
+        return Err(PathError::WindowsInvalidCharacter);
+    }
+    if name.ends_with('.') || name.ends_with(' ') {
+        return Err(PathError::WindowsTrailingDotOrSpace);
+    }
+    let stem = name.split('.').next().unwrap_or(name).to_ascii_uppercase();
+    if WINDOWS_RESERVED_NAMES.contains(&stem.as_str()) {
+        return Err(PathError::WindowsReservedName);
+    }
+    Ok(())
+}
+
+/// Windows long-path guard. Returns `Ok` everywhere else, so callers can apply
+/// it unconditionally when placing received files.
+pub fn check_windows_path_length(path: &Path) -> std::result::Result<(), PathError> {
+    if cfg!(windows) {
+        let len: usize = path.as_os_str().to_string_lossy().encode_utf16().count();
+        if len > MAX_WINDOWS_PATH_LEN {
+            return Err(PathError::WindowsPathTooLong);
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -212,5 +290,68 @@ mod tests {
         assert!(!is_local_ip("8.8.8.8".parse().unwrap()));
         assert!(!is_local_ip("1.1.1.1".parse().unwrap()));
         assert!(!is_local_ip("2001:4860:4860::8888".parse().unwrap()));
+    }
+
+    #[test]
+    fn tailnet_addresses_are_recognised() {
+        assert!(is_tailnet_ip("100.64.0.1".parse().unwrap()));
+        assert!(is_tailnet_ip("100.101.102.103".parse().unwrap()));
+        assert!(is_tailnet_ip("100.127.255.254".parse().unwrap()));
+        assert!(is_tailnet_ip("fd7a:115c:a1e0::be4c:d96b".parse().unwrap()));
+        assert!(is_local_ip("100.86.217.106".parse().unwrap()));
+
+        assert!(!is_tailnet_ip("100.0.0.1".parse().unwrap()));
+        assert!(!is_tailnet_ip("100.128.0.1".parse().unwrap()));
+        assert!(!is_tailnet_ip("192.168.1.5".parse().unwrap()));
+        assert!(!is_tailnet_ip("fd7a:115c:a1e1::1".parse().unwrap()));
+    }
+
+    #[test]
+    fn windows_reserved_and_invalid_names_are_rejected() {
+        assert_eq!(
+            validate_windows_component("CON"),
+            Err(PathError::WindowsReservedName)
+        );
+        assert_eq!(
+            validate_windows_component("nul.txt"),
+            Err(PathError::WindowsReservedName)
+        );
+        assert_eq!(
+            validate_windows_component("lpt9.bin"),
+            Err(PathError::WindowsReservedName)
+        );
+        assert_eq!(
+            validate_windows_component("report:2026.txt"),
+            Err(PathError::WindowsInvalidCharacter)
+        );
+        assert_eq!(
+            validate_windows_component("what?.txt"),
+            Err(PathError::WindowsInvalidCharacter)
+        );
+        assert_eq!(
+            validate_windows_component("trailing."),
+            Err(PathError::WindowsTrailingDotOrSpace)
+        );
+        assert_eq!(
+            validate_windows_component("trailing "),
+            Err(PathError::WindowsTrailingDotOrSpace)
+        );
+        assert!(validate_windows_component("CONSOLE.txt").is_ok());
+        assert!(validate_windows_component("café ☕.pdf").is_ok());
+    }
+
+    #[test]
+    fn windows_path_length_guard_matches_platform() {
+        let long = PathBuf::from(format!("C:\\{}", "a".repeat(400)));
+        let short = PathBuf::from("C:\\Users\\me\\Downloads\\FileDrop");
+        assert_eq!(check_windows_path_length(&short), Ok(()));
+        if cfg!(windows) {
+            assert_eq!(
+                check_windows_path_length(&long),
+                Err(PathError::WindowsPathTooLong)
+            );
+        } else {
+            assert_eq!(check_windows_path_length(&long), Ok(()));
+        }
     }
 }

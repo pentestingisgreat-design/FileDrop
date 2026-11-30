@@ -45,6 +45,15 @@ fn main() -> ExitCode {
                     println!("  receive_dir   : {}", cfg.receive_dir.display());
                     println!("  listen_port   : {}", cfg.listen_port);
                     println!("  discovery_port: {}", cfg.discovery_port);
+                    if cfg.tailscale_enabled {
+                        let tailnet = filedrop::network::tailscale::detect();
+                        println!("  tailscale     : {}", tailnet.summary());
+                        for ip in &tailnet.self_ips {
+                            println!("                  {ip}");
+                        }
+                    } else {
+                        println!("  tailscale     : disabled in configuration");
+                    }
                     return ExitCode::SUCCESS;
                 }
                 Err(err) => {
