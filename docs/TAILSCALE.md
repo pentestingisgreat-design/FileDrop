@@ -78,7 +78,7 @@ tailscale ip -4
 
 On Windows, `tailscale status` is also available from
 `C:\Program Files\Tailscale\tailscale.exe`. mvFile finds the CLI automatically
-at the standard install paths; set `FILEDROP_TAILSCALE_BIN` if it lives elsewhere.
+at the standard install paths; set `MVFILE_TAILSCALE_BIN` if it lives elsewhere.
 
 mvFile's own check:
 

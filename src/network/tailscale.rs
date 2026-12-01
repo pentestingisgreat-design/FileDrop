@@ -202,11 +202,16 @@ fn query_daemon() -> Result<Option<String>, String> {
 }
 
 /// Locate the Tailscale CLI without assuming a single installation layout.
+///
+/// `MVFILE_TAILSCALE_BIN` overrides the search. The pre-rename
+/// `FILEDROP_TAILSCALE_BIN` is still honoured so existing scripts keep working.
 pub fn tailscale_binary() -> Option<PathBuf> {
-    if let Some(path) = std::env::var_os("FILEDROP_TAILSCALE_BIN") {
-        let path = PathBuf::from(path);
-        if path.is_file() {
-            return Some(path);
+    for variable in ["MVFILE_TAILSCALE_BIN", "FILEDROP_TAILSCALE_BIN"] {
+        if let Some(path) = std::env::var_os(variable) {
+            let path = PathBuf::from(path);
+            if path.is_file() {
+                return Some(path);
+            }
         }
     }
     let mut candidates: Vec<PathBuf> = Vec::new();

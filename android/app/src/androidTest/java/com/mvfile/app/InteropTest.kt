@@ -40,7 +40,7 @@ class InteropTest {
 
     private fun log(message: String) {
         Log.i("mvFileInterop", message)
-        println("FILEDROP_INTEROP $message")
+        println("MVFILE_INTEROP $message")
     }
 
     private fun sourceFile(name: String, bytes: ByteArray): SelectedFile {
