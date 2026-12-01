@@ -11,14 +11,14 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use filedrop::config::Config;
-use filedrop::network::client::TransferClient;
-use filedrop::network::server::{start_server_multi, SessionStatus};
-use filedrop::network::tls::load_or_create_identity;
-use filedrop::transfer::{new_handle, prepare_send, send_prepared, SendStatus};
+use mvfile::config::Config;
+use mvfile::network::client::TransferClient;
+use mvfile::network::server::{start_server_multi, SessionStatus};
+use mvfile::network::tls::load_or_create_identity;
+use mvfile::transfer::{new_handle, prepare_send, send_prepared, SendStatus};
 
 fn tailnet_ipv4() -> Option<IpAddr> {
-    filedrop::network::tailscale::local_tailnet_ips()
+    mvfile::network::tailscale::local_tailnet_ips()
         .into_iter()
         .find(IpAddr::is_ipv4)
 }

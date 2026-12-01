@@ -66,12 +66,12 @@ jobs:
           set -euo pipefail
           version="${{ needs.verify-version.outputs.version }}"
           mkdir -p out
-          cp target/release/filedrop "out/filedrop-$version-linux-x86_64"
-          cp target/release/filedrop out/filedrop
+          cp target/release/mvfile "out/mvfile-$version-linux-x86_64"
+          cp target/release/mvfile out/mvfile
           cp README.md LICENSE out/
-          tar -czf "out/FileDrop-$version-linux-x86_64.tar.gz" -C out filedrop README.md LICENSE
-          rm out/filedrop
-          file "out/filedrop-$version-linux-x86_64"
+          tar -czf "out/mvFile-$version-linux-x86_64.tar.gz" -C out mvfile README.md LICENSE
+          rm out/mvfile
+          file "out/mvfile-$version-linux-x86_64"
       - uses: actions/upload-artifact@v4
         with:
           name: linux
@@ -103,15 +103,15 @@ jobs:
         run: cargo build --release --locked
       - name: Sign executable
         shell: pwsh
-        run: pwsh -File packaging/windows/sign.ps1 target/release/filedrop.exe
+        run: pwsh -File packaging/windows/sign.ps1 target/release/mvfile.exe
       - name: Package portable zip
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force out | Out-Null
-          Copy-Item target/release/filedrop.exe out/
+          Copy-Item target/release/mvfile.exe out/
           Copy-Item README.md,LICENSE out/
           Copy-Item packaging/windows/README.txt out/README-WINDOWS.txt
-          Compress-Archive -Path out/* -DestinationPath "out/FileDrop-${{ needs.verify-version.outputs.version }}-windows-x86_64.zip" -Force
+          Compress-Archive -Path out/* -DestinationPath "out/mvFile-${{ needs.verify-version.outputs.version }}-windows-x86_64.zip" -Force
       - name: Build installer
         shell: pwsh
         run: |
@@ -121,7 +121,7 @@ jobs:
             Write-Host "::warning::Inno Setup is unavailable; publishing the portable zip only"
             exit 0
           }
-          & $iscc "/DMyAppVersion=${{ needs.verify-version.outputs.version }}" "/DMySource=$PWD\target\release" "/DMyOutputDir=$PWD\out" "packaging\windows\filedrop.iss"
+          & $iscc "/DMyAppVersion=${{ needs.verify-version.outputs.version }}" "/DMySource=$PWD\target\release" "/DMyOutputDir=$PWD\out" "packaging\windows\mvfile.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
       - name: Sign installer
         shell: pwsh
@@ -133,7 +133,7 @@ jobs:
         shell: pwsh
         run: |
           Get-ChildItem out | Format-Table Name, Length
-          if (-not (Test-Path "out/FileDrop-${{ needs.verify-version.outputs.version }}-windows-x86_64.zip")) { throw "portable zip missing" }
+          if (-not (Test-Path "out/mvFile-${{ needs.verify-version.outputs.version }}-windows-x86_64.zip")) { throw "portable zip missing" }
       - uses: actions/upload-artifact@v4
         with:
           name: windows
@@ -203,7 +203,7 @@ jobs:
           set -euo pipefail
           version="${{ needs.verify-version.outputs.version }}"
           mkdir -p out
-          cp "$(ls android/app/build/outputs/apk/release/*.apk | head -n1)" "out/FileDrop-$version-android.apk"
+          cp "$(ls android/app/build/outputs/apk/release/*.apk | head -n1)" "out/mvFile-$version-android.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: android
@@ -229,8 +229,8 @@ jobs:
         working-directory: artifacts
         run: |
           set -euo pipefail
-          sha256sum FileDrop-* filedrop-* > SHA256SUMS.txt
-          if [ -f filedrop.exe ]; then sha256sum filedrop.exe >> SHA256SUMS.txt; fi
+          sha256sum mvFile-* mvfile-* > SHA256SUMS.txt
+          if [ -f mvfile.exe ]; then sha256sum mvfile.exe >> SHA256SUMS.txt; fi
           cat SHA256SUMS.txt
       - name: Publish
         shell: bash
@@ -248,12 +248,12 @@ jobs:
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" artifacts/* --repo "$GITHUB_REPOSITORY" --clobber
             gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" \
-              --title "FileDrop $version" \
+              --title "mvFile $version" \
               "${notes[@]}"
           else
             gh release create "$TAG" artifacts/* \
               --repo "$GITHUB_REPOSITORY" \
-              --title "FileDrop $version" \
+              --title "mvFile $version" \
               "${notes[@]}" \
               --verify-tag
           fi

@@ -1,4 +1,4 @@
-//! Which local addresses FileDrop may listen on and advertise.
+//! Which local addresses mvFile may listen on and advertise.
 //!
 //! A machine can have several IPv4 addresses at once — Wi-Fi, Ethernet,
 //! VirtualBox host-only, Docker bridges, VPN tunnels. Windows tends to

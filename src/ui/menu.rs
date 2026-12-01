@@ -10,13 +10,13 @@ use crate::app::App;
 use crate::ui::widgets::{self, ACCENT, DIM, GOOD, MUTED, VALUE, WARN};
 
 const ITEMS: [(&str, &str); 7] = [
-    ("Send Files", "Pair with another FileDrop device and send files or folders over an encrypted local connection."),
+    ("Send Files", "Pair with another mvFile device and send files or folders over an encrypted local connection."),
     ("Receive Files", "Share a one-time pairing code, approve incoming transfers and watch progress live."),
     ("Downloads Organizer", "Scan Downloads read-only, preview a category plan, then move files with undo support."),
     ("Transfer History", "Review completed, failed, rejected and cancelled transfers."),
     ("Settings", "Inspect paths, limits, privacy options and save confirmation preferences."),
     ("About", "Version, security model and the full keyboard reference."),
-    ("Quit", "Leave FileDrop. In-progress transfers are cancelled."),
+    ("Quit", "Leave mvFile. In-progress transfers are cancelled."),
 ];
 
 pub fn render(frame: &mut Frame, app: &App, area: Rect) {
@@ -40,11 +40,7 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
                     Style::new().fg(VALUE).add_modifier(Modifier::BOLD),
                 ),
                 Span::styled(
-                    if index == 6 {
-                        "leave FileDrop"
-                    } else {
-                        "enter"
-                    },
+                    if index == 6 { "leave mvFile" } else { "enter" },
                     Style::new().fg(DIM),
                 ),
             ]))
@@ -120,7 +116,7 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
     }
     lines.push(Line::from(""));
     lines.push(Line::from(Span::styled(
-        "Transfers run over your LAN or your Tailscale tailnet, never a FileDrop server. Traffic is encrypted with TLS and pinned to the receiver's certificate fingerprint.",
+        "Transfers run over your LAN or your Tailscale tailnet, never a mvFile server. Traffic is encrypted with TLS and pinned to the receiver's certificate fingerprint.",
         Style::new().fg(MUTED),
     )));
     let paragraph = Paragraph::new(lines)

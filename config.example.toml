@@ -1,10 +1,10 @@
-# FileDrop example configuration
-# Copy to ~/.config/filedrop/config.toml and adjust the paths for your user.
+# mvFile example configuration
+# Copy to ~/.config/mvfile/config.toml and adjust the paths for your user.
 # Paths must be absolute. The filesystem root "/" is not a valid destination.
-# Restart FileDrop after changing network or path settings.
+# Restart mvFile after changing network or path settings.
 
 downloads_dir = "/home/alice/Downloads"
-receive_dir = "/home/alice/FileDrop"
+receive_dir = "/home/alice/mvFile"
 
 # Leave empty/omitted to auto-select the first private IPv4 interface.
 # network_interface = "wlan0"

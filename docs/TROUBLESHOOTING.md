@@ -3,7 +3,7 @@
 ## The sender sees no devices
 
 - Both machines must be on the same LAN/subnet.
-- Start FileDrop on the receiver and open **Receive Files**; the responder runs
+- Start mvFile on the receiver and open **Receive Files**; the responder runs
   whenever the receiver is online.
 - Allow UDP port 45999 (discovery) and TCP port 45998 (transfer) through the host
   firewall, scoped to your LAN.
@@ -13,17 +13,17 @@
   skipped when a real adapter exists. VPN or Tailscale addresses
   (`100.64.0.0/10`) are handled separately. Set `network_interface` to
   `wlan0`/`Wi-Fi`/`Ethernet` to force one adapter.
-- Verify what FileDrop sees with `filedrop --check-config`; it prints every
+- Verify what mvFile sees with `mvfile --check-config`; it prints every
   interface it will advertise.
 - Discovery is broadcast-based. Some Wi-Fi networks enable client isolation, which
   blocks device-to-device traffic.
-- Restart FileDrop after changing interface or port settings.
+- Restart mvFile after changing interface or port settings.
 
 ## "Receiver unavailable" / receiver offline
 
 The receiver could not bind its address or port:
 
-- Another FileDrop instance may already be running. Check:
+- Another mvFile instance may already be running. Check:
   `ss -lunpt | grep -E '45998|45999'`.
 - The configured interface may not exist or may lack a private IPv4 address.
 - The TLS identity may be unreadable; see the log file.
@@ -56,7 +56,7 @@ to a stale discovery entry. Return to the device list and retry.
 
 - The receiver regenerated its identity (for example, the identity directory was
   deleted or the certificate was corrupted). Go back to the device list so it is
-  rediscovered, or restart FileDrop on both sides.
+  rediscovered, or restart mvFile on both sides.
 - A stale discovery advertisement can be involved. Wait ~15 seconds for entries to
   expire.
 - On an untrusted network, this error may indicate spoofing. Do not bypass it.
@@ -65,13 +65,13 @@ to a stale discovery entry. Return to the device list and retry.
 
 The bytes received did not match the sender's manifest. Retry the transfer. If it
 recurs, check for disk errors, full disks, failing network hardware, or a proxy
-that modifies traffic. FileDrop never places an unverified file.
+that modifies traffic. mvFile never places an unverified file.
 
 ## "too many concurrent incoming transfers"
 
 The receiver is at `max_concurrent_incoming` (default 8) pending/approved/active
 sessions. Approve, reject, cancel, or wait for sessions to finish. Restarting
-FileDrop clears in-memory sessions but keeps history.
+mvFile clears in-memory sessions but keeps history.
 
 ## "could not place file without overwriting"
 
@@ -82,7 +82,7 @@ space and permissions on `receive_dir` and its category/parent directories.
 
 - Verify `downloads_dir` exists, is absolute, is not `/`, and is readable.
 - Permission errors are listed as scan warnings; the affected subtree is skipped.
-- Run `filedrop --check-config` to catch configuration mistakes.
+- Run `mvfile --check-config` to catch configuration mistakes.
 
 ## A move failed
 
@@ -105,24 +105,24 @@ The skip reasons are reported. Undo never deletes or overwrites.
 
 ## The screen is blank, garbled, or too small
 
-FileDrop needs at least 54×16 terminal cells and shows a resize message below
+mvFile needs at least 54×16 terminal cells and shows a resize message below
 that. If a crash left the terminal in raw mode, run `reset` (or close/reopen the
-terminal). FileDrop installs a panic hook that restores the alternate screen and
+terminal). mvFile installs a panic hook that restores the alternate screen and
 cursor, but an external kill cannot run it.
 
 ## Where are the logs?
 
-`~/.local/share/filedrop/filedrop.log` when `log_to_file = true` (the default).
+`~/.local/share/mvfile/mvfile.log` when `log_to_file = true` (the default).
 Set `log_level = "debug"` or `"trace"` for more detail, then restart. Logs may
 contain device names, addresses and paths; treat them as sensitive.
 
 ## Reset a broken installation
 
-- Configuration: move `~/.config/filedrop/config.toml` aside; FileDrop recreates a
+- Configuration: move `~/.config/mvfile/config.toml` aside; mvFile recreates a
   default.
-- Identity: remove `~/.local/share/filedrop/identity/`; a new certificate and
+- Identity: remove `~/.local/share/mvfile/identity/`; a new certificate and
   fingerprint are generated. Existing pinned peers must rediscover it.
-- In-memory sessions disappear when FileDrop restarts.
+- In-memory sessions disappear when mvFile restarts.
 - Do not delete `journal.jsonl` if you need undo for past organizer moves.
 
 Never delete files from the Downloads directory as a troubleshooting step; use the

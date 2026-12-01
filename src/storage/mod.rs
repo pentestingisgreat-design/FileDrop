@@ -7,18 +7,59 @@ use std::time::{Duration, SystemTime};
 
 use crate::error::Result;
 
-/// Directory holding user configuration (`~/.config/filedrop`).
+/// Directory name used by releases before the mvFile rename. It is only read
+/// once, to carry an existing installation over; nothing new is written there.
+const LEGACY_DIR: &str = "filedrop";
+/// Directory name used by every current build.
+const APP_DIR: &str = "mvfile";
+
+/// Directory holding user configuration (`~/.config/mvfile`).
 pub fn config_dir() -> PathBuf {
-    dirs::config_dir()
-        .unwrap_or_else(|| PathBuf::from("."))
-        .join("filedrop")
+    config_root().join(APP_DIR)
 }
 
-/// Directory holding runtime state (`~/.local/share/filedrop`).
+/// Directory holding runtime state (`~/.local/share/mvfile`).
 pub fn data_dir() -> PathBuf {
-    dirs::data_dir()
-        .unwrap_or_else(|| PathBuf::from("."))
-        .join("filedrop")
+    data_root().join(APP_DIR)
+}
+
+fn config_root() -> PathBuf {
+    dirs::config_dir().unwrap_or_else(|| PathBuf::from("."))
+}
+
+fn data_root() -> PathBuf {
+    dirs::data_dir().unwrap_or_else(|| PathBuf::from("."))
+}
+
+/// Carry a pre-rename installation's configuration and state into the mvFile
+/// directories. Called once at startup.
+///
+/// The directories are renamed, not copied, so the TLS identity (and therefore
+/// every existing pairing), download history, journal and settings survive the
+/// product rename. If a rename is impossible across filesystems a recursive
+/// copy is used instead. Returns true when something was migrated.
+pub fn migrate_legacy_dirs() -> bool {
+    let mut migrated = false;
+    for (old, new) in [
+        (config_root().join(LEGACY_DIR), config_dir()),
+        (data_root().join(LEGACY_DIR), data_dir()),
+    ] {
+        migrated |= migrate_dir(&old, &new);
+    }
+    migrated
+}
+
+fn migrate_dir(old: &Path, new: &Path) -> bool {
+    if new.exists() || !old.is_dir() {
+        return false;
+    }
+    if let Some(parent) = new.parent() {
+        let _ = fs::create_dir_all(parent);
+    }
+    if fs::rename(old, new).is_ok() {
+        return true;
+    }
+    copy_dir(old, new).is_ok()
 }
 
 pub fn identity_dir() -> PathBuf {
@@ -34,7 +75,7 @@ pub fn journal_path() -> PathBuf {
 }
 
 pub fn log_path() -> PathBuf {
-    data_dir().join("filedrop.log")
+    data_dir().join("mvfile.log")
 }
 
 /// Stable random identifier for this device, persisted between runs.
@@ -51,6 +92,27 @@ pub fn device_id() -> Result<String> {
     Ok(id)
 }
 
+/// Recursively copy a directory tree. Used only when a same-filesystem rename
+/// is not possible during legacy migration.
+fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {
+    fs::create_dir_all(to)?;
+    for entry in fs::read_dir(from)? {
+        let entry = entry?;
+        let source = entry.path();
+        let target = to.join(entry.file_name());
+        let meta = fs::symlink_metadata(&source)?;
+        if meta.file_type().is_symlink() {
+            continue;
+        }
+        if meta.is_dir() {
+            copy_dir(&source, &target)?;
+        } else {
+            fs::copy(&source, &target)?;
+        }
+    }
+    Ok(())
+}
+
 /// Write a file via a temporary sibling and an atomic rename, so a crash never
 /// leaves a half-written config or journal that appears complete.
 pub fn atomic_write(path: &Path, contents: &[u8]) -> Result<()> {
@@ -61,7 +123,7 @@ pub fn atomic_write(path: &Path, contents: &[u8]) -> Result<()> {
     let file_name = path
         .file_name()
         .map(|n| n.to_string_lossy().to_string())
-        .unwrap_or_else(|| "filedrop".to_string());
+        .unwrap_or_else(|| "mvfile".to_string());
     let tmp = parent.join(format!(".{file_name}.{}.tmp", uuid::Uuid::new_v4()));
     {
         let mut file = fs::File::create(&tmp)?;

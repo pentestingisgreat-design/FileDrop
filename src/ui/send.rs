@@ -68,7 +68,7 @@ fn render_devices(frame: &mut Frame, app: &App, area: Rect) {
             .collect()
     };
     let list = List::new(items)
-        .block(widgets::section("Available FileDrop devices", ACCENT))
+        .block(widgets::section("Available mvFile devices", ACCENT))
         .highlight_style(
             Style::new()
                 .bg(Color::Rgb(30, 50, 60))
@@ -88,7 +88,7 @@ fn render_devices(frame: &mut Frame, app: &App, area: Rect) {
             Style::new().fg(ACCENT).add_modifier(Modifier::BOLD),
         )),
         Line::from(""),
-        Line::from("FileDrop discovers devices over your local network, and over your Tailscale tailnet when it is active. Public internet addresses are never accepted."),
+        Line::from("mvFile discovers devices over your local network, and over your Tailscale tailnet when it is active. Public internet addresses are never accepted."),
         Line::from(""),
         widgets::label_value("Tailscale", app.tailscale.summary()),
         Line::from(""),
@@ -105,7 +105,7 @@ fn render_devices(frame: &mut Frame, app: &App, area: Rect) {
         widgets::label_value("Devices found", app.send.devices.len().to_string()),
         Line::from(""),
         Line::from(Span::styled(
-            "Start FileDrop on the other machine, open Receive Files, then select it here and enter the 6-character pairing code.",
+            "Start mvFile on the other machine, open Receive Files, then select it here and enter the 6-character pairing code.",
             Style::new().fg(MUTED),
         )),
         Line::from(""),

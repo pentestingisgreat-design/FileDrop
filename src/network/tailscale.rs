@@ -1,8 +1,8 @@
 //! Tailscale integration for worldwide, zero-cost connectivity.
 //!
-//! FileDrop never ships its own relay, signalling server or cloud account. When
+//! mvFile never ships its own relay, signalling server or cloud account. When
 //! the user already runs Tailscale, the daemon turns every node into a routable
-//! peer on a private overlay network, and FileDrop simply uses that network:
+//! peer on a private overlay network, and mvFile simply uses that network:
 //! the same pinned-TLS transfer protocol runs over `100.64.0.0/10` addresses.
 //!
 //! Discovery across a tailnet cannot use broadcast, so peers reported by the

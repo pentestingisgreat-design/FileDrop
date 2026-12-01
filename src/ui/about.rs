@@ -13,11 +13,11 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
     let inner = widgets::inset(area, 3, 1);
     let lines = vec![
         Line::from(Span::styled(
-            format!("FileDrop {}", env!("CARGO_PKG_VERSION")),
+            format!("mvFile {}", env!("CARGO_PKG_VERSION")),
             Style::new().fg(ACCENT).add_modifier(Modifier::BOLD),
         )),
         Line::from(Span::styled(
-            "Keyboard-driven local network file sharing and Downloads organization for Linux.",
+            "Cross-platform file transfer for Windows, Linux and Android, with a Downloads organizer.",
             Style::new().fg(VALUE),
         )),
         Line::from(""),
@@ -30,7 +30,7 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
         Line::from("• Pairing uses a short-lived, rate-limited six-character code."),
         Line::from("• The receiver must explicitly approve every incoming transfer."),
         Line::from("• Incoming files are written to a temporary directory, verified, then placed without overwriting."),
-        Line::from("• Transferred files are never executed by FileDrop."),
+        Line::from("• Transferred files are never executed by mvFile."),
         Line::from(""),
         Line::from(Span::styled(
             "Keyboard reference",
@@ -53,13 +53,13 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
             Style::new().fg(DIM),
         )),
         Line::from(Span::styled(
-            "FileDrop is a local utility: it is not a cloud service and does not expose your transfers to the public internet.",
+            "mvFile is a local utility: it is not a cloud service and does not expose your transfers to the public internet.",
             Style::new().fg(MUTED),
         )),
     ];
     frame.render_widget(
         Paragraph::new(lines)
-            .block(widgets::section("About FileDrop", GOOD))
+            .block(widgets::section("About mvFile", GOOD))
             .wrap(Wrap { trim: true }),
         inner,
     );

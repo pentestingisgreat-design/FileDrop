@@ -242,7 +242,7 @@ mod tests {
     fn rejects_missing_root() {
         let config = OrganizerConfig::default();
         let cat = Categorizer::from_config(&config);
-        assert!(scan(Path::new("/nonexistent-filedrop-dir"), &config, &cat).is_err());
+        assert!(scan(Path::new("/nonexistent-mvfile-dir"), &config, &cat).is_err());
     }
 
     #[cfg(unix)]

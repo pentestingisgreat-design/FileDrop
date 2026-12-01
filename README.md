@@ -1,12 +1,14 @@
-# FileDrop
+# mvFile
 
-[![CI](https://github.com/pentestingisgreat-design/FileDrop/actions/workflows/ci.yml/badge.svg)](https://github.com/pentestingisgreat-design/FileDrop/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/pentestingisgreat-design/FileDrop)](https://github.com/pentestingisgreat-design/FileDrop/releases)
+![mvFile — direct file transfer over LAN and Tailscale](assets/brand/mvfile-banner.png)
+
+[![CI](https://github.com/pentestingisgreat-design/mvFile/actions/workflows/ci.yml/badge.svg)](https://github.com/pentestingisgreat-design/mvFile/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/pentestingisgreat-design/mvFile)](https://github.com/pentestingisgreat-design/mvFile/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **Secure file transfer over your LAN or your Tailscale tailnet, plus Downloads organization, for Linux, Windows and Android.**
 
-FileDrop is one product in two native applications: a keyboard-driven Rust TUI for
+mvFile is one product in two native applications: a keyboard-driven Rust TUI for
 Linux and Windows, and a Kotlin/Jetpack Compose app for Android. They speak one
 documented, certificate-pinned TLS protocol to send files, folders, and multiple
 selections directly over the LAN — or worldwide through a Tailscale tailnet — with
@@ -20,14 +22,14 @@ Downloads without deleting anything.
 - Zero operating cost: no relays, servers, subscriptions or paid APIs.
 - Shared protocol: [docs/PROTOCOL.md](docs/PROTOCOL.md).
 - Verified interoperability: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
-- Downloads: [latest release](https://github.com/pentestingisgreat-design/FileDrop/releases/latest).
+- Downloads: [latest release](https://github.com/pentestingisgreat-design/mvFile/releases/latest).
 
 ```
-  FileDrop v1.1.0  workstation  ● receiving on 192.168.1.20:45998
+  mvFile v1.1.0  workstation  ● receiving on 192.168.1.20:45998
   ────────────────────────────────────────────────────────────────
    ┌ Main Menu ──────────────────────────┐ ┌ Overview ─────────────┐
    │▸ 1  Send Files            enter     │ │ Pair with another     │
-   │  2  Receive Files         enter     │ │ FileDrop device...    │
+   │  2  Receive Files         enter     │ │ mvFile device...      │
    │  3  Downloads Organizer   enter     │ │                       │
    │  4  Transfer History      enter     │ │ Receiver   online     │
    │  5  Settings              enter     │ │ Certificate pin ...   │
@@ -43,7 +45,7 @@ Downloads without deleting anything.
 ### Local network transfer
 
 - Send one file, multiple files, or whole directories (recursively).
-- Discover FileDrop devices on the local network automatically.
+- Discover mvFile devices on the local network automatically.
 - Display transfer progress, speed, file count and estimated remaining time.
 - Cancel a transfer from either the sender or the receiver.
 - Receiver approval is mandatory for every incoming transfer.
@@ -56,12 +58,12 @@ Downloads without deleting anything.
 - Persistent transfer history for sent, received, failed, rejected and cancelled
   transfers.
 - Discovery and connections are restricted to private/local and tailnet
-  addresses. FileDrop never accepts a public internet address.
+  addresses. mvFile never accepts a public internet address.
 - Transferred files are never executed.
 
 ### Tailscale connectivity (optional)
 
-- Uses the Tailscale client and tailnet you already have; FileDrop never asks
+- Uses the Tailscale client and tailnet you already have; mvFile never asks
   for Tailscale credentials and never changes tailnet settings.
 - Worldwide transfers between two home or office devices, for example Windows at
   home and Android in another city.
@@ -98,17 +100,21 @@ resizing. No mouse is required.
 ## Download
 
 All official downloads are on the [GitHub Releases
-page](https://github.com/pentestingisgreat-design/FileDrop/releases). Every
+page](https://github.com/pentestingisgreat-design/mvFile/releases). Every
 release publishes a `SHA256SUMS.txt` next to the artifacts.
 
 | Platform | Artifact |
 |----------|----------|
-| Linux x86_64 | `FileDrop-1.1.0-linux-x86_64.tar.gz` (binary, README, LICENSE) or the bare `filedrop-1.1.0-linux-x86_64` |
-| Windows 10/11 x86_64 | `FileDrop-1.1.0-windows-x86_64-setup.exe` (per-user installer) or `FileDrop-1.1.0-windows-x86_64.zip` (portable) |
-| Android 8.0+ | `FileDrop-1.1.0-android.apk` |
+| Linux x86_64 | `mvFile-<version>-linux-x86_64.tar.gz` (binary, README, LICENSE) or the bare `mvfile-<version>-linux-x86_64` |
+| Windows 10/11 x86_64 | `mvFile-<version>-windows-x86_64-setup.exe` (per-user installer) or `mvFile-<version>-windows-x86_64.zip` (portable) |
+| Android 8.0+ | `mvFile-<version>-android.apk` |
+
+The release currently online is 1.1.0, published before the rename; its files
+still use the former `FileDrop-1.1.0-…` names and remain valid downloads. Builds
+from this tree produce `mvFile-…` artifacts.
 
 The Windows executable and installer are Authenticode-signed with the project's
-own certificate (`CN=FileDrop contributors`). Because that certificate is
+own certificate (`CN=mvFile contributors`). Because that certificate is
 self-signed rather than commercially trusted, SmartScreen still warns on first
 run; [docs/WINDOWS.md](docs/WINDOWS.md) explains how to verify the signature and
 SHA-256 and proceed.
@@ -158,9 +164,9 @@ install for the current user (no root required):
 
 ```bash
 sha256sum -c SHA256SUMS.txt --ignore-missing
-tar -xzf FileDrop-1.1.0-linux-x86_64.tar.gz
-install -Dm755 filedrop ~/.local/bin/filedrop
-filedrop --version
+tar -xzf mvFile-*-linux-x86_64.tar.gz
+install -Dm755 mvfile ~/.local/bin/mvfile
+mvfile --version
 ```
 
 The published Linux binaries are built in CI on Ubuntu 22.04 and need glibc
@@ -179,15 +185,16 @@ Clone or copy this repository, then build and install for the current user
 (no root required):
 
 ```bash
-cd filedrop
+git clone https://github.com/pentestingisgreat-design/mvFile.git
+cd mvFile
 cargo build --release --locked
-install -Dm755 target/release/filedrop ~/.local/bin/filedrop
+install -Dm755 target/release/mvfile ~/.local/bin/mvfile
 ```
 
 Ensure `~/.local/bin` is on your `PATH`, then run:
 
 ```bash
-filedrop
+mvfile
 ```
 
 Alternatively install with Cargo:
@@ -202,8 +209,18 @@ development package is required.
 A system-wide install is optional and needs elevated privileges:
 
 ```bash
-sudo install -Dm755 target/release/filedrop /usr/local/bin/filedrop
+sudo install -Dm755 target/release/mvfile /usr/local/bin/mvfile
 ```
+
+To add a menu entry and icon for the installed binary:
+
+```bash
+install -Dm644 packaging/linux/mvfile.desktop ~/.local/share/applications/mvfile.desktop
+install -Dm644 packaging/linux/mvfile.svg ~/.local/share/icons/hicolor/scalable/apps/mvfile.svg
+gtk-update-icon-cache -f -t ~/.local/share/icons/hicolor 2>/dev/null || true
+```
+
+The desktop entry runs `mvfile` in a terminal, so `mvfile` must be on `PATH`.
 
 ### Firewall
 
@@ -225,7 +242,7 @@ sudo ufw allow from 192.168.1.0/24 to any port 45998 proto tcp
 
 Install the official APK from the release page. On the phone, opening the
 downloaded file asks for confirmation to install an app from that source; this
-is Android's normal sideloading flow. FileDrop needs no Play Store account and
+is Android's normal sideloading flow. mvFile needs no Play Store account and
 asks only for the permissions listed in the [Android README](android/README.md).
 
 Updates work the same way: download the newer APK and install it over the
@@ -234,10 +251,10 @@ authorize an in-place update.
 
 ```bash
 # or install from a computer with a connected device
-adb install -r FileDrop-1.1.0-android.apk
+adb install -r mvFile-*-android.apk
 ```
 
-Open FileDrop, keep the receiver on, and use **Send → Scan QR** or **Enter
+Open mvFile, keep the receiver on, and use **Send → Scan QR** or **Enter
 address** on the other phone/computer.
 
 To build the Android app yourself:
@@ -253,7 +270,7 @@ architecture, and signing.
 
 ## Quick start (Linux ↔ Linux)
 
-On both machines, start `filedrop` and open **Receive Files** on the receiving
+On both machines, start `mvfile` and open **Receive Files** on the receiving
 machine to display its pairing code.
 
 1. Sender: **Send Files** → select the discovered device → enter the
@@ -264,7 +281,7 @@ machine to display its pairing code.
    approve (or `X` to reject).
 4. Both sides show live progress. Either side can cancel.
 
-Received files are placed in `~/Downloads/FileDrop` by default, so they sit next
+Received files are placed in `~/Downloads/mvFile` by default, so they sit next
 to your other downloads and are visible in any file manager. Point `receive_dir`
 at another folder (Documents, a mounted drive, anything writable) to change
 that. See
@@ -283,7 +300,7 @@ currently discovers Android over UDP rather than accepting a manual address.
 
 ## Downloads Organizer
 
-1. Open **Downloads Organizer**. FileDrop scans Downloads read-only.
+1. Open **Downloads Organizer**. mvFile scans Downloads read-only.
 2. Sort with `1` (name), `2` (size) or `3` (modified).
 3. Press `P` to preview the plan. Nothing has moved yet.
 4. Press `X`, then `Enter` to confirm the moves.
@@ -295,12 +312,12 @@ overwrites or deletes anything.
 
 ## Configuration
 
-FileDrop reads `~/.config/filedrop/config.toml` (respecting
+mvFile reads `~/.config/mvfile/config.toml` (respecting
 `$XDG_CONFIG_HOME`) and creates a documented default on first run.
 
 ```bash
-filedrop --check-config
-filedrop --config /path/to/config.toml
+mvfile --check-config
+mvfile --config /path/to/config.toml
 ```
 
 See the [configuration reference](docs/CONFIGURATION.md) and
@@ -324,14 +341,14 @@ in-app help overlay.
 
 | Path | Purpose |
 |------|---------|
-| `~/.config/filedrop/config.toml` | Configuration |
-| `~/.local/share/filedrop/identity/` | TLS certificate and private key |
-| `~/.local/share/filedrop/device-id` | Stable random device identifier |
-| `~/.local/share/filedrop/history.jsonl` | Transfer history |
-| `~/.local/share/filedrop/journal.jsonl` | Organizer move journal |
-| `~/.local/share/filedrop/filedrop.log` | Log file (when enabled) |
-| `~/Downloads/FileDrop/` | Default receive directory |
-| `~/Downloads/FileDrop/.filedrop-tmp/` | In-progress transfers; stale entries are cleaned at startup |
+| `~/.config/mvfile/config.toml` | Configuration |
+| `~/.local/share/mvfile/identity/` | TLS certificate and private key |
+| `~/.local/share/mvfile/device-id` | Stable random device identifier |
+| `~/.local/share/mvfile/history.jsonl` | Transfer history |
+| `~/.local/share/mvfile/journal.jsonl` | Organizer move journal |
+| `~/.local/share/mvfile/mvfile.log` | Log file (when enabled) |
+| `~/Downloads/mvFile/` | Default receive directory |
+| `~/Downloads/mvFile/.mvfile-tmp/` | In-progress transfers; stale entries are cleaned at startup |
 
 ## Documentation
 
@@ -371,8 +388,8 @@ cd android
 ./gradlew :app:testDebugUnitTest :app:assembleDebug
 ./gradlew :app:assembleDebugAndroidTest
 adb shell am instrument -w \
-  -e class 'com.filedrop.app.InteropTest#selfInterop' \
-  com.filedrop.app.test/androidx.test.runner.AndroidJUnitRunner
+  -e class 'com.mvfile.app.InteropTest#selfInterop' \
+  com.mvfile.app.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 Real Android→Linux and Linux→Android transfers were also exercised against the
@@ -408,7 +425,7 @@ described in [SECURITY.md](SECURITY.md), not in a public issue.
   tailnet interface; two physically separate networks were not available.
 - Linux still uses automatic discovery plus the tailnet peer list; Android has
   QR and manual address pairing.
-- Both devices must run FileDrop; transfers cannot be resumed after an
+- Both devices must run mvFile; transfers cannot be resumed after an
   interruption.
 - The receiver must be running and online to approve a transfer.
 - Pairing is per app process/session; tokens are kept in memory and expire after
@@ -423,7 +440,7 @@ described in [SECURITY.md](SECURITY.md), not in a public issue.
 ## Contributing and issues
 
 Bug reports and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md)
-first, then open an [issue](https://github.com/pentestingisgreat-design/FileDrop/issues).
+first, then open an [issue](https://github.com/pentestingisgreat-design/mvFile/issues).
 Security problems go through [SECURITY.md](SECURITY.md) instead.
 
 ## License

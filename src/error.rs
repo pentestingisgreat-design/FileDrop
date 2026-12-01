@@ -1,4 +1,4 @@
-//! Error types shared across FileDrop.
+//! Error types shared across mvFile.
 
 use std::path::Path;
 

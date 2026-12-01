@@ -10,7 +10,8 @@ use crate::app::{App, Screen, StatusKind};
 use crate::screens::SendStep;
 use crate::util;
 
-pub const ACCENT: Color = Color::Cyan;
+/// mvFile brand blue, used for the header badge and every emphasized label.
+pub const ACCENT: Color = Color::Rgb(94, 160, 255);
 pub const DIM: Color = Color::DarkGray;
 pub const GOOD: Color = Color::Green;
 pub const BAD: Color = Color::Red;
@@ -21,7 +22,7 @@ pub const MUTED: Color = Color::Gray;
 pub fn header(frame: &mut Frame, app: &App, area: Rect) {
     let mut spans = vec![
         Span::styled(
-            " FileDrop ",
+            " mvFile ",
             Style::new()
                 .fg(Color::Black)
                 .bg(ACCENT)

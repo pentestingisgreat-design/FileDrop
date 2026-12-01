@@ -1,6 +1,6 @@
 # Architecture
 
-The Linux application is a single Rust binary with a library crate (`filedrop`)
+The Linux application is a single Rust binary with a library crate (`mvfile`)
 that exposes the application modules and a thin `main.rs` CLI wrapper. Tests and
 the interop harness exercise the library directly. The Android application is a
 separate Kotlin/Compose project that implements the same wire protocol; see
@@ -116,7 +116,7 @@ The sender flow is:
 5. upload files sequentially with progress and cancellation,
 6. record local history.
 
-The receiver streams to `.filedrop-tmp/<session>/<index>.part`, verifies size and
+The receiver streams to `.mvfile-tmp/<session>/<index>.part`, verifies size and
 SHA-256, then moves the file to a collision-free destination with a same-filesystem
 rename (or create-new copy across filesystems).
 
@@ -156,7 +156,7 @@ runtime. The stable boundary is the wire protocol documented in
 ### Android module map
 
 ```
-android/app/src/main/java/com/filedrop/app/
+android/app/src/main/java/com/mvfile/app/
   core/          protocol DTOs, path/crypto utilities, TLS identity (PKCS#12)
   data/          settings, history, SAF selection, TransferRepository
   net/           SSLServerSocket HTTP receiver, pinned OkHttp client, UDP discovery
@@ -168,7 +168,7 @@ android/app/src/main/java/com/filedrop/app/
 ```
 
 One `AppViewModel` observes a repository singleton created in
-`FileDropApplication`. Network and disk work run on IO dispatchers. The receiver
+`mvFileApplication`. Network and disk work run on IO dispatchers. The receiver
 uses a deliberately small HTTP/1.1 parser: one request per TLS connection, a
 required `Content-Length`, bounded JSON bodies, local-source checks before
 parsing, and explicit state transitions guarded per session.

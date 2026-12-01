@@ -49,21 +49,21 @@ jobs:
       - name: Verify executable and version metadata
         shell: pwsh
         run: |
-          if (-not (Test-Path target/release/filedrop.exe)) { throw "filedrop.exe missing" }
-          $info = (Get-Item target/release/filedrop.exe).VersionInfo
+          if (-not (Test-Path target/release/mvfile.exe)) { throw "mvfile.exe missing" }
+          $info = (Get-Item target/release/mvfile.exe).VersionInfo
           Write-Host "Product: $($info.ProductName) $($info.ProductVersion)"
-          if ($info.ProductName -ne "FileDrop") { throw "missing version resource" }
+          if ($info.ProductName -ne "mvFile") { throw "missing version resource" }
       - name: Sign executable
         shell: pwsh
-        run: pwsh -File packaging/windows/sign.ps1 target/release/filedrop.exe
+        run: pwsh -File packaging/windows/sign.ps1 target/release/mvfile.exe
       - name: Portable package
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force out | Out-Null
-          Copy-Item target/release/filedrop.exe out/
+          Copy-Item target/release/mvfile.exe out/
           Copy-Item README.md,LICENSE out/
           Copy-Item packaging/windows/README.txt out/README-WINDOWS.txt
-          Compress-Archive -Path out/* -DestinationPath FileDrop-windows-x86_64.zip -Force
+          Compress-Archive -Path out/* -DestinationPath mvFile-windows-x86_64.zip -Force
       - name: Build installer
         shell: pwsh
         run: |
@@ -74,7 +74,7 @@ jobs:
             exit 0
           }
           New-Item -ItemType Directory -Force out | Out-Null
-          & $iscc "/DMyAppVersion=0.0.0-ci" "/DMySource=$PWD\target\release" "/DMyOutputDir=$PWD\out" "packaging\windows\filedrop.iss"
+          & $iscc "/DMyAppVersion=0.0.0-ci" "/DMySource=$PWD\target\release" "/DMyOutputDir=$PWD\out" "packaging\windows\mvfile.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
           $setup = Get-ChildItem "out\*-setup.exe" | Select-Object -First 1
           if (-not $setup) { throw "installer was not produced" }
@@ -88,7 +88,7 @@ jobs:
         with:
           name: windows-portable
           path: |
-            FileDrop-windows-x86_64.zip
+            mvFile-windows-x86_64.zip
             out/*-setup.exe
           if-no-files-found: error
 

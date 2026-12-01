@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.FileDrop" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="android:windowBackground">@color/filedrop_background</item>
+    <style name="Theme.mvFile" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/mvfile_background</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>

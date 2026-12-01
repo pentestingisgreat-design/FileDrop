@@ -1,6 +1,6 @@
-# Contributing to FileDrop
+# Contributing to mvFile
 
-Thanks for taking the time to help. FileDrop is a small project with two native
+Thanks for taking the time to help. mvFile is a small project with two native
 clients that must keep speaking the same protocol.
 
 ## Before you start

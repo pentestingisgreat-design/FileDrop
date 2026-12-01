@@ -1,10 +1,10 @@
 # Configuration Reference
 
-FileDrop stores configuration in
-`$XDG_CONFIG_HOME/filedrop/config.toml` (normally
-`~/.config/filedrop/config.toml`). The file is created with documented defaults on
+mvFile stores configuration in
+`$XDG_CONFIG_HOME/mvfile/config.toml` (normally
+`~/.config/mvfile/config.toml`). The file is created with documented defaults on
 first run. Use `--config <PATH>` to point at another file, and run
-`filedrop --check-config --config <PATH>` to validate without starting the TUI.
+`mvfile --check-config --config <PATH>` to validate without starting the TUI.
 
 Paths must be absolute. The filesystem root is not a valid destination. Unknown
 keys are rejected by the strict TOML parser, so typos fail loudly.
@@ -14,7 +14,7 @@ keys are rejected by the strict TOML parser, so typos fail loudly.
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | `downloads_dir` | string | XDG Downloads (`~/Downloads`) | Directory scanned by the organizer. |
-| `receive_dir` | string | `~/Downloads/FileDrop` | Destination for received files. Any writable directory works; relative paths and `/` are rejected. |
+| `receive_dir` | string | `~/Downloads/mvFile` | Destination for received files. Any writable directory works; relative paths and `/` are rejected. |
 | `network_interface` | string or omitted | auto | Interface name such as `wlan0`, `eno1`, `Wi-Fi` or `Ethernet`. It must exist and have a private IPv4 address. Omitted means every usable LAN address is bound, ranked by default route, with virtual adapters (VirtualBox host-only, Docker bridges, hypervisor switches) skipped when a real adapter exists; loopback is added when nothing else is available. |
 | `tailscale_enabled` | bool | `true` | Listen on, and discover peers through, an active Tailscale tailnet. Set to `false` for strictly LAN-only behaviour; LAN transfers are unaffected either way. |
 | `tailnet_peers` | array of strings | `[]` | Extra tailnet peers to probe, as `100.x.y.z`, `host`, `host:port`, or a MagicDNS name. Needed only when the local daemon does not report a peer or broadcast is impossible. |
@@ -76,14 +76,14 @@ Configuration is validated on load, before saving, and by `--check-config`:
 - at least one category exists, `Other` is present, names/extensions are safe,
   and no extension is assigned twice.
 
-Invalid configuration prevents startup and prints the reason. FileDrop never
+Invalid configuration prevents startup and prints the reason. mvFile never
 silently repairs a user configuration.
 
 ## Minimal example
 
 ```toml
 downloads_dir = "/home/alice/Downloads"
-receive_dir = "/home/alice/Downloads/FileDrop"
+receive_dir = "/home/alice/Downloads/mvFile"
 listen_port = 45998
 discovery_port = 45999
 max_file_size_mb = 0
@@ -115,7 +115,7 @@ A complete example with all default categories is provided in
 
 ## Changing settings
 
-- Paths, ports, interface and limits take effect after restarting FileDrop.
+- Paths, ports, interface and limits take effect after restarting mvFile.
 - The organizer `require_confirmation` preference can also be toggled with
   `Space` and saved with `S` on the Settings screen.
 - Saving from the Settings screen rewrites the TOML file in canonical form

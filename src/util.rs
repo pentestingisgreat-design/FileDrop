@@ -71,7 +71,7 @@ pub fn hostname() -> String {
         .or_else(|_| std::env::var("COMPUTERNAME"))
         .ok()
         .filter(|s| !s.trim().is_empty())
-        .unwrap_or_else(|| "filedrop-device".to_string())
+        .unwrap_or_else(|| "mvfile-device".to_string())
 }
 
 /// Expand a leading `~` in a user supplied path.

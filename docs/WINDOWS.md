@@ -1,6 +1,6 @@
-# FileDrop on Windows
+# mvFile on Windows
 
-FileDrop runs on Windows 10 and 11 (64-bit) as a terminal application. It uses
+mvFile runs on Windows 10 and 11 (64-bit) as a terminal application. It uses
 the same Rust transfer engine, protocol and certificate pinning as the Linux
 build, so Windows is a peer in the same network rather than a separate
 implementation.
@@ -11,49 +11,58 @@ Two artifacts are published for every release:
 
 | Artifact | Use it when |
 |----------|-------------|
-| `FileDrop-<version>-windows-x86_64-setup.exe` | You want Start Menu shortcuts, an uninstaller and an optional PATH entry. |
-| `FileDrop-<version>-windows-x86_64.zip` | You prefer a portable copy, or you cannot run installers. |
+| `mvFile-<version>-windows-x86_64-setup.exe` | You want Start Menu shortcuts, an uninstaller and an optional PATH entry. |
+| `mvFile-<version>-windows-x86_64.zip` | You prefer a portable copy, or you cannot run installers. |
 
 The installer does not need administrator rights. It installs per user into
-`%LOCALAPPDATA%\Programs\FileDrop`, adds a Start Menu shortcut that opens
-FileDrop in Windows Terminal (or `cmd`), can add the directory to your user
+`%LOCALAPPDATA%\Programs\mvFile`, adds a Start Menu shortcut that opens
+mvFile in Windows Terminal (or `cmd`), can add the directory to your user
 `PATH`, and can add the inbound firewall rule for private networks so receiving
 works immediately. The firewall step is the only part that needs elevation, so
-it raises a single UAC prompt; decline it and FileDrop still installs and simply
+it raises a single UAC prompt; decline it and mvFile still installs and simply
 asks for the rule on first run. Uninstall through Settings → Apps, or Start Menu
 → Uninstall; the firewall rule and the `PATH` entry are removed too.
+
+### Upgrading from the previous name
+
+The installer keeps the same Setup `AppId`, so running it over an existing
+installation is an upgrade: it installs into `%LOCALAPPDATA%\Programs\mvFile`,
+removes the old `%LOCALAPPDATA%\Programs\FileDrop` directory, and cleans the old
+`PATH` entry and firewall rule. On first start the app moves the old
+`%APPDATA%\filedrop` configuration and identity into `%APPDATA%\mvfile`, so
+existing pairings and history survive.
 
 Verify a download against the release's `SHA256SUMS.txt`:
 
 ```powershell
-certutil -hashfile .\FileDrop-1.0.0-windows-x86_64-setup.exe SHA256
+certutil -hashfile .\mvFile-<version>-windows-x86_64-setup.exe SHA256
 ```
 
 ## First run
 
-1. Start FileDrop from the Start Menu shortcut or `filedrop.exe`.
+1. Start mvFile from the Start Menu shortcut or `mvfile.exe`.
 2. Windows Defender Firewall asks whether to allow incoming connections. Allow
    it for **private** networks. Receiving cannot work without this rule; sending
    can.
 3. The main menu shows the receiver address, the certificate pin and, when
    Tailscale is running, the tailnet status.
 
-FileDrop is a console application: it needs a real terminal. Launching it from
+mvFile is a console application: it needs a real terminal. Launching it from
 Explorer opens a console window, which stays open for the session.
 
 ## Where files go
 
 | Item | Location |
 |------|----------|
-| Configuration | `%APPDATA%\filedrop\config.toml` |
-| Device identity, history, journal, log | `%APPDATA%\filedrop\` |
-| Received files | `%USERPROFILE%\Downloads\FileDrop` |
-| Temporary partial transfers | `%USERPROFILE%\Downloads\FileDrop\.filedrop-tmp\` |
+| Configuration | `%APPDATA%\mvfile\config.toml` |
+| Device identity, history, journal, log | `%APPDATA%\mvfile\` |
+| Received files | `%USERPROFILE%\Downloads\mvFile` |
+| Temporary partial transfers | `%USERPROFILE%\Downloads\mvFile\.mvfile-tmp\` |
 
 Downloads is resolved through the Windows Known Folder API, so a redirected or
 OneDrive-backed Downloads folder is honoured.
 
-`filedrop.exe --check-config` prints the resolved paths, ports and Tailscale
+`mvfile.exe --check-config` prints the resolved paths, ports and Tailscale
 status without starting the interface.
 
 ## Windows-specific behaviour
@@ -76,14 +85,14 @@ status without starting the interface.
 - **Unicode.** Names are stored as UTF-8 on the wire and as UTF-16 on disk, so
   emoji, accents and non-Latin scripts survive the round trip.
 - **Atomic writes.** Config, identity and history are written to a temporary
-  file and renamed. Windows cannot rename over an existing file, so FileDrop
+  file and renamed. Windows cannot rename over an existing file, so mvFile
   removes the old file first; the temporary file still prevents a half-written
   config from ever being read.
 
 ## Signing and SmartScreen
 
 The executable and the installer carry an Authenticode signature from the
-project's certificate, `CN=FileDrop contributors`. That certificate is
+project's certificate, `CN=mvFile contributors`. That certificate is
 self-signed: it lets you confirm a download was produced by this project's
 release pipeline and that it has not been altered, but Windows does not trust
 the issuer. SmartScreen therefore still shows "Windows protected your PC" on
@@ -100,10 +109,14 @@ If you own such a certificate, replace `WINDOWS_SIGNING_PFX_BASE64` and
 `WINDOWS_SIGNING_PFX_PASSWORD` in the repository secrets and the existing
 `packaging/windows/sign.ps1` step will use it unchanged.
 
+The 1.1.0 artifacts still published on the releases page predate the rename and
+are signed by the same project certificate under its former subject,
+`CN=FileDrop contributors`. Builds from this tree use `CN=mvFile contributors`.
+
 Check the signature yourself with:
 
 ```powershell
-Get-AuthenticodeSignature .\FileDrop-1.1.0-windows-x86_64-setup.exe | Format-List
+Get-AuthenticodeSignature .\mvFile-<version>-windows-x86_64-setup.exe | Format-List
 ```
 
 ## Build from source
@@ -111,25 +124,25 @@ Get-AuthenticodeSignature .\FileDrop-1.1.0-windows-x86_64-setup.exe | Format-Lis
 ```powershell
 rustup default stable
 cargo build --release --locked
-.\target\release\filedrop.exe
+.\target\release\mvfile.exe
 ```
 
 Building on Windows also embeds the icon and version resource from
-`packaging/windows/filedrop.ico`. To produce the installer locally, install Inno
+`packaging/windows/mvfile.ico`. To produce the installer locally, install Inno
 Setup 6 and run:
 
 ```powershell
-ISCC /DMyAppVersion=1.0.0 /DMySource="$PWD\target\release" /DMyOutputDir="$PWD\out" packaging\windows\filedrop.iss
+ISCC /DMyAppVersion=1.0.0 /DMySource="$PWD\target\release" /DMyOutputDir="$PWD\out" packaging\windows\mvfile.iss
 ```
 
 ## Troubleshooting
 
 | Symptom | Cause and fix |
 |---------|----------------|
-| "FileDrop requires an interactive terminal" | Started with redirected stdout, for example from a service or a pipe. Run it in Windows Terminal, `cmd` or PowerShell. |
-| Other devices never appear | Firewall blocking UDP 45999, or the network is a guest/hotspot network with client isolation. Allow FileDrop on private networks; see [TROUBLESHOOTING.md](TROUBLESHOOTING.md). |
+| "mvFile requires an interactive terminal" | Started with redirected stdout, for example from a service or a pipe. Run it in Windows Terminal, `cmd` or PowerShell. |
+| Other devices never appear | Firewall blocking UDP 45999, or the network is a guest/hotspot network with client isolation. Allow mvFile on private networks; see [TROUBLESHOOTING.md](TROUBLESHOOTING.md). |
 | Receiver shows "offline" | Port 45998 is already in use. Change `listen_port` in the config, or stop the conflicting program. |
-| A phone times out although both are on the same Wi-Fi | Look at the address in the header or run `filedrop --check-config`. If it shows a VirtualBox/VMware/Hyper-V address (`192.168.56.x`, `172.x`, `10.0.2.x`), the wrong adapter was picked: update to 1.1.0, which ranks real LAN adapters first and binds all of them. `network_interface` in `config.toml` can force `Wi-Fi` or `Ethernet`. |
-| Worked yesterday, times out today | The laptop changed address (DHCP or a reconnect). FileDrop re-binds within ten seconds; if the header still shows the old address, the adapter is down. Reconnect Wi-Fi or run `ipconfig`. |
+| A phone times out although both are on the same Wi-Fi | Look at the address in the header or run `mvfile --check-config`. If it shows a VirtualBox/VMware/Hyper-V address (`192.168.56.x`, `172.x`, `10.0.2.x`), the wrong adapter was picked: update to 1.1.0, which ranks real LAN adapters first and binds all of them. `network_interface` in `config.toml` can force `Wi-Fi` or `Ethernet`. |
+| Worked yesterday, times out today | The laptop changed address (DHCP or a reconnect). mvFile re-binds within ten seconds; if the header still shows the old address, the adapter is down. Reconnect Wi-Fi or run `ipconfig`. |
 | Transfer fails with "destination error" | The receive folder is read-only, on a disconnected network drive, or the path is too long. |
 | Garbled characters in the interface | Use Windows Terminal rather than the legacy console host, and make sure the font supports the characters. |

@@ -1,10 +1,11 @@
-# FileDrop for Android
+# mvFile for Android
 
-Native Kotlin/Jetpack Compose client for FileDrop. It speaks the same pinned-TLS
-protocol as FileDrop for Linux and can exchange files and folders with it.
+Native Kotlin/Jetpack Compose client for mvFile. It speaks the same pinned-TLS
+protocol as mvFile for Linux and can exchange files and folders with it.
 
-- Package: `com.filedrop.app`
-- Version: 1.0.0 (versionCode 1)
+- Kotlin namespace: `com.mvfile.app`
+- Application id: `com.filedrop.app` (frozen so existing installs upgrade in place)
+- Version: 1.1.0 (versionCode 2)
 - minSdk: 26 (Android 8.0)
 - compileSdk / targetSdk: 35
 - UI: Jetpack Compose + Material 3, dark/light/system themes
@@ -59,11 +60,11 @@ official release (the release workflow refuses it).
 Create the key yourself and keep it out of Git:
 
 ```bash
-mkdir -p ~/secrets/filedrop && chmod 700 ~/secrets ~/secrets/filedrop
-keytool -genkeypair -v -keystore ~/secrets/filedrop/filedrop-release.jks \
+mkdir -p ~/secrets/mvfile && chmod 700 ~/secrets ~/secrets/mvfile
+keytool -genkeypair -v -keystore ~/secrets/mvfile/mvfile-release.jks \
   -storetype PKCS12 -keyalg RSA -keysize 4096 -validity 10000 \
-  -alias filedrop -dname "CN=FileDrop, O=FileDrop"
-chmod 600 ~/secrets/filedrop/filedrop-release.jks
+  -alias mvfile -dname "CN=mvFile, O=mvFile"
+chmod 600 ~/secrets/mvfile/mvfile-release.jks
 ```
 
 Keep the key, and a copy of the properties file, in that private directory —
@@ -72,9 +73,9 @@ never in the repository and never in a synced or shared folder.
 Then point Gradle at it with `android/keystore.properties` (git-ignored):
 
 ```properties
-storeFile=/home/you/secrets/filedrop/filedrop-release.jks
+storeFile=/home/you/secrets/mvfile/mvfile-release.jks
 storePassword=...
-keyAlias=filedrop
+keyAlias=mvfile
 keyPassword=...
 ```
 
@@ -85,13 +86,15 @@ which is how CI receives them from repository secrets. Back the keystore and its
 passwords up: losing them means future releases cannot update installed apps,
 because Android rejects an update signed with a different key.
 
-Official FileDrop APKs are signed with certificate
-`CN=FileDrop, O=FileDrop, C=US`, SHA-256
+Official mvFile APKs are signed with the project's long-lived release key. Its
+distinguished name still reads `CN=FileDrop, O=FileDrop, C=US` because Android
+rejects updates signed by a different key; the name is the key's, not the
+product's. SHA-256
 `23:56:24:7A:46:0F:FF:0F:44:6E:B4:86:70:86:8D:E3:05:38:AF:61:5C:59:52:93:B9:F1:19:33:9A:BC:BA:F7`.
 Check any downloaded APK before installing it:
 
 ```bash
-apksigner verify --print-certs FileDrop-1.0.0-android.apk
+apksigner verify --print-certs mvFile-<version>-android.apk
 ```
 
 If no Gradle wrapper JAR is present in a source export, use Gradle 8.13:
@@ -104,7 +107,7 @@ gradle -p android :app:assembleDebug
 
 ```bash
 adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb shell am start -n com.filedrop.app/.MainActivity
+adb shell am start -n com.mvfile.app/.MainActivity
 ```
 
 Or copy the APK to the phone and allow installation from that file manager.
@@ -128,9 +131,10 @@ folder is granted, through the Storage Access Framework, so
 
 - Received files: the folder chosen under **Settings → Receive folder**. When no
   folder is chosen, they go to the public Downloads collection under
-  `Downloads/FileDrop/` (Android 10+), which the Files app and other apps can
+  `Downloads/mvFile/` (Android 10+), which the Files app and other apps can
   open directly. On Android 9 and older without a chosen folder they fall back
-  to `Android/data/com.filedrop.app/files/Download/FileDrop/`.
+  to `Android/data/com.filedrop.app/files/Download/mvFile/` (the application
+  id is frozen from the pre-rename release so updates keep working).
 - Transfers are staged in app-private cache, SHA-256 verified, then published, so
   a partial or corrupt file never appears in your folder.
 - Organizer: only the folder tree explicitly granted through `OpenDocumentTree`.
@@ -157,7 +161,7 @@ Existing files are never overwritten; collisions become `name (1).ext`.
 ## Architecture
 
 ```
-app/src/main/java/com/filedrop/app/
+app/src/main/java/com/mvfile/app/
   core/          protocol DTOs, path/crypto utilities, TLS identity
   data/          settings, history, SAF selection, transfer repository
   net/           HTTP-over-TLS receiver, pinned OkHttp client, UDP discovery
@@ -170,7 +174,7 @@ app/src/main/java/com/filedrop/app/
 ```
 
 Single activity, Compose navigation by tab, one `AppViewModel` over a repository
-singleton created in `FileDropApplication`. Network and disk work run on
+singleton created in `MvFileApplication`. Network and disk work run on
 Dispatchers.IO; flows drive Compose state. The receiver HTTP parser is deliberately
 small (HTTP/1.1, one request per connection, required Content-Length) to keep the
 attack surface limited.
@@ -184,8 +188,8 @@ attack surface limited.
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell am instrument -w \
-  -e class 'com.filedrop.app.InteropTest#selfInterop' \
-  com.filedrop.app.test/androidx.test.runner.AndroidJUnitRunner
+  -e class 'com.mvfile.app.InteropTest#selfInterop' \
+  com.mvfile.app.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 `InteropTest` contains real-socket Android↔Android, Android→Linux, and
@@ -195,17 +199,18 @@ cases.
 
 ## Visual assets
 
-- `res/drawable/ic_filedrop_foreground.xml` — adaptive launcher foreground.
-- `res/mipmap-anydpi-v26/ic_launcher*.xml` — adaptive launcher icon.
-- `res/drawable/ic_filedrop_logo.xml` — in-app mark.
-- `res/drawable/ic_stat_filedrop.xml` — notification icon.
-- `res/drawable-nodpi/filedrop_hero.jpg` — generated home illustration; source
-  also kept at `../assets/filedrop_hero.jpg`.
+- `res/mipmap-*/ic_launcher*.png` — launcher icons at every density (mdpi–xxxhdpi).
+- `res/mipmap-anydpi-v26/ic_launcher*.xml` — adaptive and monochrome launcher icon.
+- `res/drawable/ic_mvfile_logo.xml` — in-app mark used by the Home header.
+- `res/drawable/ic_stat_mvfile.xml` — notification icon.
+- `res/drawable/ic_mvfile_monochrome.xml` — themed-icon layer.
+- `res/drawable-nodpi/mvfile_hero.jpg` — home illustration; source also kept at
+  `../assets/mvfile_hero.jpg`.
 
-Higgsfield was not exposed as a tool in the build environment. No paid
-generations were made. The illustration was created with the available image
-generator; all interface assets were built as vector/Compose resources rather
-than mockups pretending to be functional UI.
+All icons come from the single master design in `../assets/brand/make_brand.py`;
+see [the asset notes](../assets/README.md). The illustration was created with the
+available image generator; interface assets are real vector/Compose resources,
+not mockups.
 
 ## Known limitations
 

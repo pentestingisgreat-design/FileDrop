@@ -229,7 +229,7 @@ fn render_summary(frame: &mut Frame, app: &App, area: Rect) {
     }
     lines.push(Line::from(""));
     lines.push(Line::from(Span::styled(
-        "Journal and undo are stored in the FileDrop data directory.",
+        "Journal and undo are stored in the mvFile data directory.",
         Style::new().fg(DIM),
     )));
     frame.render_widget(

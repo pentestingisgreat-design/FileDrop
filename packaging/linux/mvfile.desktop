@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.1
+Name=mvFile
+GenericName=File Transfer
+Comment=Send files and folders directly between Windows, Linux and Android devices
+Exec=mvfile
+Icon=mvfile
+Terminal=true
+Categories=Network;FileTransfer;Utility;
+Keywords=file transfer;lan;tailscale;send;receive;
+StartupNotify=false

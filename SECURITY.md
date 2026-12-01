@@ -1,6 +1,6 @@
 # Security policy
 
-FileDrop moves files over the local network and stores received files in your
+mvFile moves files over the local network and stores received files in your
 own folders. Security reports are welcome and are taken seriously.
 
 ## Supported versions
@@ -15,14 +15,14 @@ own folders. Security reports are welcome and are taken seriously.
 
 Use GitHub's private reporting channel:
 
-1. Open <https://github.com/pentestingisgreat-design/FileDrop/security/advisories/new>
+1. Open <https://github.com/pentestingisgreat-design/mvFile/security/advisories/new>
    (repository → **Security** → **Report a vulnerability**), or
 2. If private advisories are unavailable, contact the repository owner through
    the contact details on their GitHub profile.
 
 Please include:
 
-- FileDrop version (`filedrop --version` on Linux, Settings → About on Android),
+- mvFile version (`mvfile --version` on Linux, Settings → About on Android),
 - platform and OS version,
 - what an attacker can achieve and the preconditions,
 - reproduction steps or a proof of concept.

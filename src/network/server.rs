@@ -205,7 +205,7 @@ impl ReceiverState {
         history_path: PathBuf,
     ) -> Result<Arc<Self>> {
         config.ensure_runtime_dirs()?;
-        let temp_root = config.receive_dir.join(".filedrop-tmp");
+        let temp_root = config.receive_dir.join(".mvfile-tmp");
         std::fs::create_dir_all(&temp_root)?;
         let removed = storage::cleanup_temp(&temp_root, Duration::from_secs(24 * 3600));
         if removed > 0 {

@@ -1,4 +1,4 @@
-//! Automated interoperability harness for the real FileDrop Linux network stack.
+//! Automated interoperability harness for the real mvFile Linux network stack.
 //!
 //! This is not a second implementation: `receive` runs the production receiver
 //! and auto-approves sessions, while `send` uses the production client and send
@@ -6,7 +6,7 @@
 //! driving the TUI, and is also useful for headless acceptance tests.
 //!
 //! Usage:
-//!   cargo run --release --example interop -- receive --port 45998 --dir /tmp/filedrop-rx
+//!   cargo run --release --example interop -- receive --port 45998 --dir /tmp/mvfile-rx
 //!   cargo run --release --example interop -- send --addr 192.168.1.20:45998 \
 //!       --fingerprint <64-hex> --code ABC234 --file ./photo.jpg
 
@@ -17,11 +17,11 @@ use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use filedrop::config::Config;
-use filedrop::network::client::TransferClient;
-use filedrop::network::server::{start_server, SessionStatus};
-use filedrop::network::tls::load_or_create_identity;
-use filedrop::transfer::{new_handle, prepare_send, send_prepared, SendStatus};
+use mvfile::config::Config;
+use mvfile::network::client::TransferClient;
+use mvfile::network::server::{start_server, SessionStatus};
+use mvfile::network::tls::load_or_create_identity;
+use mvfile::transfer::{new_handle, prepare_send, send_prepared, SendStatus};
 
 fn usage() -> ! {
     eprintln!(
@@ -67,7 +67,7 @@ async fn receive(args: &[String]) {
     let port: u16 = value(args, "--port")
         .and_then(|v| v.parse().ok())
         .unwrap_or(45998);
-    let dir = PathBuf::from(value(args, "--dir").unwrap_or_else(|| "/tmp/filedrop-rx".into()));
+    let dir = PathBuf::from(value(args, "--dir").unwrap_or_else(|| "/tmp/mvfile-rx".into()));
     let name = value(args, "--name").unwrap_or_else(|| "Linux test receiver".into());
     fs::create_dir_all(&dir).expect("create receive directory");
     let identity_dir = dir.join(".identity");
@@ -160,7 +160,7 @@ async fn send(args: &[String]) {
         usage();
     }
     let identity_dir = PathBuf::from(
-        value(args, "--identity").unwrap_or_else(|| "/tmp/filedrop-interop-identity".into()),
+        value(args, "--identity").unwrap_or_else(|| "/tmp/mvfile-interop-identity".into()),
     );
     fs::create_dir_all(&identity_dir).expect("identity dir");
     let _identity = load_or_create_identity(&identity_dir).expect("identity");

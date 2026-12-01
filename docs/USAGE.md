@@ -1,14 +1,14 @@
-# FileDrop Usage Guide
+# mvFile Usage Guide
 
-## Starting FileDrop
+## Starting mvFile
 
 ```bash
-filedrop
-filedrop --config ~/my-filedrop.toml
+mvfile
+mvfile --config ~/my-mvfile.toml
 ```
 
-On first run FileDrop creates `~/.config/filedrop/config.toml` and the receive
-directory (`~/Downloads/FileDrop` by default), generates a TLS identity under the data
+On first run mvFile creates `~/.config/mvfile/config.toml` and the receive
+directory (`~/Downloads/mvFile` by default), generates a TLS identity under the data
 directory, and starts the encrypted receiver plus LAN discovery.
 
 The header shows the device name, the listening address, and any transfers
@@ -18,7 +18,7 @@ overlay. `Ctrl+C` quits immediately.
 
 ## Sending files
 
-1. Start FileDrop on the other machine and open **Receive Files**. Note its
+1. Start mvFile on the other machine and open **Receive Files**. Note its
    six-character pairing code.
 2. On the sender, open **Send Files**. Devices discovered on the LAN appear in the
    left panel, with their address and pinned certificate fingerprint.
@@ -65,7 +65,7 @@ a transfer. Session rows are newest first; pending requests are at the top.
 
 ## Downloads Organizer
 
-Open **Downloads Organizer**. FileDrop scans the configured Downloads directory
+Open **Downloads Organizer**. mvFile scans the configured Downloads directory
 read-only. Directories are not followed or moved, and symlinks are skipped.
 
 - `S` rescans.
@@ -94,7 +94,7 @@ The organizer never deletes files and never runs automatically.
 
 **Transfer History** lists the most recent 200 entries with direction (`SENT` /
 `RECV`), peer, file count, size, status and error detail. History is appended to
-`~/.local/share/filedrop/history.jsonl`. Malformed trailing lines are ignored on
+`~/.local/share/mvfile/history.jsonl`. Malformed trailing lines are ignored on
 startup, so a crash cannot make the app unusable.
 
 ## Settings
@@ -102,12 +102,12 @@ startup, so a crash cannot make the app unusable.
 **Settings** shows the effective configuration, data locations and security
 posture. The confirmation preference can be toggled with `Space` and written with
 `S`. Network, path and limit changes require editing the configuration file and
-restarting FileDrop. Receiver approval is always mandatory.
+restarting mvFile. Receiver approval is always mandatory.
 
 ## Command-line options
 
 ```
-filedrop [OPTIONS]
+mvfile [OPTIONS]
 
 --config <PATH>   Use a specific configuration file
 --check-config    Validate the configuration and exit
@@ -118,7 +118,7 @@ filedrop [OPTIONS]
 `--check-config` loads the file if present or creates the default, then validates
 all invariants and prints the principal paths and ports.
 
-## Leaving FileDrop
+## Leaving mvFile
 
 Press `Q` from the main menu, or `Ctrl+C` anywhere. Running transfers are
 cancelled, the server is asked to shut down gracefully, and the terminal is
@@ -127,9 +127,9 @@ removed; stale ones older than 24 hours are cleaned at the next startup.
 
 ## Resetting state
 
-Deleting these files is optional and never done by FileDrop:
+Deleting these files is optional and never done by mvFile:
 
-- identity: remove `~/.local/share/filedrop/identity/`; a new certificate and a new
+- identity: remove `~/.local/share/mvfile/identity/`; a new certificate and a new
   fingerprint are generated. Devices must discover the new fingerprint.
 - history/journal: remove the corresponding `.jsonl` files.
 - configuration: remove `config.toml` to get a fresh default.

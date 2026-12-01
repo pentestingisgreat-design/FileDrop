@@ -297,7 +297,7 @@ impl App {
     pub fn run(mut self) -> Result<()> {
         if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
             return Err(Error::other(
-                "FileDrop requires an interactive terminal (stdin and stdout must be a TTY)",
+                "mvFile requires an interactive terminal (stdin and stdout must be a TTY)",
             ));
         }
         terminal::enable_raw_mode()?;
@@ -630,7 +630,7 @@ impl App {
     fn choose_send_device(&mut self) {
         if !self.send.choose_device() {
             self.set_status(
-                "No device discovered yet. Start FileDrop on the other machine.",
+                "No device discovered yet. Start mvFile on the other machine.",
                 StatusKind::Info,
             );
         }
@@ -1069,11 +1069,11 @@ fn init_logging(config: &Config) -> Option<WorkerGuard> {
         "trace" => "trace",
         _ => "info",
     };
-    let filter = EnvFilter::new(format!("filedrop={level},warn"));
+    let filter = EnvFilter::new(format!("mvfile={level},warn"));
     if config.log_to_file {
         let dir = storage::data_dir();
         if std::fs::create_dir_all(&dir).is_ok() {
-            let appender = tracing_appender::rolling::never(&dir, "filedrop.log");
+            let appender = tracing_appender::rolling::never(&dir, "mvfile.log");
             let (writer, guard) = tracing_appender::non_blocking(appender);
             let _ = tracing_subscriber::fmt()
                 .with_env_filter(filter)
@@ -1100,16 +1100,17 @@ pub fn run(config_path: Option<PathBuf>) -> Result<()> {
 /// Print version and usage text.
 pub fn print_help() {
     println!(
-        "FileDrop {}\n\
-         Keyboard-driven local network file sharing and Downloads organizer\n\n\
+        "mvFile {}\n\
+         Cross-platform file transfer for Windows, Linux and Android\n\
+         Direct LAN and Tailscale transfers, plus a Downloads organizer\n\n\
          USAGE:\n\
-         \x20 filedrop [OPTIONS]\n\n\
+         \x20 mvfile [OPTIONS]\n\n\
          OPTIONS:\n\
          \x20 --config <PATH>   Use a specific configuration file\n\
          \x20 --check-config    Validate configuration and exit\n\
          \x20 --version, -V     Print version\n\
          \x20 --help, -h        Print this help\n\n\
-         Press ? or F1 inside FileDrop for the keyboard reference.",
+         Press ? or F1 inside mvFile for the keyboard reference.",
         env!("CARGO_PKG_VERSION")
     );
 }

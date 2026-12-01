@@ -120,7 +120,7 @@ pub fn path_exists(path: &Path) -> bool {
 }
 
 /// True for addresses that may participate in discovery/transfers.
-/// FileDrop intentionally refuses public addresses.
+/// mvFile intentionally refuses public addresses.
 pub fn is_local_ip(ip: IpAddr) -> bool {
     match ip {
         IpAddr::V4(v4) => is_local_v4(v4),
@@ -349,7 +349,7 @@ mod tests {
     #[test]
     fn windows_path_length_guard_matches_platform() {
         let long = PathBuf::from(format!("C:\\{}", "a".repeat(400)));
-        let short = PathBuf::from("C:\\Users\\me\\Downloads\\FileDrop");
+        let short = PathBuf::from("C:\\Users\\me\\Downloads\\mvFile");
         assert_eq!(check_windows_path_length(&short), Ok(()));
         if cfg!(windows) {
             assert_eq!(

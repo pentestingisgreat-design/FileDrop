@@ -13,13 +13,13 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application
-        android:name=".FileDropApplication"
+        android:name=".MvFileApplication"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.FileDrop"
+        android:theme="@style/Theme.mvFile"
         android:usesCleartextTraffic="false">
 
         <activity
@@ -27,7 +27,7 @@
             android:exported="true"
             android:launchMode="singleTop"
             android:screenOrientation="unspecified"
-            android:theme="@style/Theme.FileDrop">
+            android:theme="@style/Theme.mvFile">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

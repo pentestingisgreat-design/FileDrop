@@ -1,8 +1,8 @@
-# FileDrop protocol v1
+# mvFile protocol v1
 
-Status: **implemented by FileDrop for Linux 1.0 and FileDrop for Android 1.0.0**.
+Status: **implemented by mvFile for Linux 1.0 and mvFile for Android 1.0.0**.
 
-FileDrop uses one protocol for every platform. Both applications speak the same
+mvFile uses one protocol for every platform. Both applications speak the same
 HTTPS/JSON control API and stream file bytes with plain HTTP/1.1 request bodies.
 There is no cloud service and no central server.
 
@@ -21,7 +21,7 @@ There is no cloud service and no central server.
 
 Each device generates a certificate/private-key identity on first run:
 
-- Linux: ECDSA identity stored in `~/.local/share/filedrop/identity/`.
+- Linux: ECDSA identity stored in `~/.local/share/mvfile/identity/`.
 - Android: RSA-2048 identity stored in a password-protected PKCS#12 file inside
   app-private storage.
 
@@ -97,7 +97,7 @@ Rules:
 QR codes contain a URI (never sent over the network):
 
 ```
-filedrop://pair?ip=192.168.1.20&port=45998&fp=<fingerprint>&code=ABC234&name=Workstation&id=<device-id>
+mvfile://pair?ip=192.168.1.20&port=45998&fp=<fingerprint>&code=ABC234&name=Workstation&id=<device-id>
 ```
 
 The code is the receiver's current short-lived pairing code. Scanning it is
@@ -230,7 +230,7 @@ Rules:
 - Only one upload can be active per session; each index may be uploaded once.
 - Content-Length and `X-File-SHA256` must exactly match the manifest.
 - Bytes are written to a temporary file inside the receive root:
-  `.filedrop-tmp/<session>/<index>.part` (Linux) or an app-private temporary
+  `.mvfile-tmp/<session>/<index>.part` (Linux) or an app-private temporary
   directory (Android).
 - The receiver computes SHA-256 while streaming, fsyncs, then compares size and
   digest. Only then is the file atomically moved into place.
@@ -288,8 +288,8 @@ POST /api/session
 - The receiver UI must display the sender, file count, and size before approval.
 - Metadata may be shown from the manifest, but it is not trusted until hashing.
 - Files are never executed. Received files are placed in the configured receive
-  directory (Linux `~/Downloads/FileDrop` by default; Android: the folder chosen
-  under Settings → Receive folder, otherwise public `Downloads/FileDrop`).
+  directory (Linux `~/Downloads/mvFile` by default; Android: the folder chosen
+  under Settings → Receive folder, otherwise public `Downloads/mvFile`).
 
 ## 6. Platform notes
 

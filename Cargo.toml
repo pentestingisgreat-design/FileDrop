@@ -1,9 +1,9 @@
 [package]
-name = "filedrop"
+name = "mvfile"
 version = "1.1.0"
 edition = "2021"
 rust-version = "1.85"
-description = "Local network and Tailscale file transfer with a Downloads organizer for Linux and Windows"
+description = "mvFile: direct LAN and Tailscale file transfer with a Downloads organizer for Windows, Linux and Android"
 license = "MIT"
 readme = "README.md"
 keywords = ["tui", "file-transfer", "local-network", "organizer"]

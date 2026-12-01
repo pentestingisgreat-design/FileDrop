@@ -32,10 +32,13 @@ val hasReleaseSigning = listOf(
 ).all { !it.isNullOrBlank() }
 
 android {
-    namespace = "com.filedrop.app"
+    namespace = "com.mvfile.app"
     compileSdk = 35
 
     defaultConfig {
+        // Intentionally frozen at the pre-rename identifier: this is the APK's
+        // installation identity, so changing it would install mvFile beside the
+        // existing app instead of upgrading it in place.
         applicationId = "com.filedrop.app"
         minSdk = 26
         targetSdk = 35
@@ -64,7 +67,7 @@ android {
             } else {
                 // Local evaluation builds only. Real releases require signing
                 // material; the release workflow refuses debug-signed output.
-                logger.warn("FileDrop: no release signing material found, signing release with the debug key")
+                logger.warn("mvFile: no release signing material found, signing release with the debug key")
                 signingConfig = signingConfigs.getByName("debug")
             }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

@@ -4,6 +4,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::transfer::FileEntry;
 
+// These byte strings are the on-the-wire discovery identifiers. They are *not*
+// branding: every released mvFile/FileDrop client validates them, so changing
+// them would silently break transfers between versions. They stay frozen.
 pub const DISCOVERY_MAGIC: &str = "FILEDROP_DISCOVER_V1";
 pub const PROTOCOL_VERSION: &str = "1.0";
 pub const DISCOVERY_REPLY_MAGIC: &str = "FILEDROP_DEVICE_V1";

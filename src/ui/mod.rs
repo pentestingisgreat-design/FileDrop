@@ -1,4 +1,4 @@
-//! Ratatui rendering for every FileDrop screen.
+//! Ratatui rendering for every mvFile screen.
 
 mod about;
 mod help;
@@ -23,12 +23,12 @@ pub fn render(frame: &mut Frame, app: &App) {
         let message = Paragraph::new(vec![
             ratatui::text::Line::from("Terminal too small"),
             ratatui::text::Line::from(format!(
-                "FileDrop needs at least 54x16; current size is {}x{}.",
+                "mvFile needs at least 54x16; current size is {}x{}.",
                 area.width, area.height
             )),
             ratatui::text::Line::from("Resize the terminal or press Ctrl+C to quit."),
         ])
-        .block(Block::bordered().title(" FileDrop "))
+        .block(Block::bordered().title(" mvFile "))
         .style(Style::new().fg(Color::Yellow));
         frame.render_widget(message, area);
         return;

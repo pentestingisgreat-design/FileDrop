@@ -218,7 +218,7 @@ pub fn parse_reply(bytes: &[u8], from: IpAddr) -> Option<DiscoveredDevice> {
     })
 }
 
-/// Discover FileDrop devices over a tailnet.
+/// Discover mvFile devices over a tailnet.
 ///
 /// Broadcast does not cross Tailscale, so every online peer reported by the
 /// local daemon (plus any manually configured peer) receives a unicast probe on
@@ -278,7 +278,7 @@ pub async fn run_tailnet_prober(
 fn sanitize_name(name: &str) -> String {
     let cleaned: String = name.chars().filter(|c| !c.is_control()).take(64).collect();
     if cleaned.trim().is_empty() {
-        "FileDrop device".to_string()
+        "mvFile device".to_string()
     } else {
         cleaned.trim().to_string()
     }
@@ -377,7 +377,7 @@ mod tests {
     #[test]
     fn names_are_sanitized() {
         assert_eq!(sanitize_name("  laptop\u{1b}[31m "), "laptop[31m");
-        assert_eq!(sanitize_name("\u{7}"), "FileDrop device");
+        assert_eq!(sanitize_name("\u{7}"), "mvFile device");
     }
 
     /// Android clients serialized without `encodeDefaults` omit `magic`,
@@ -386,7 +386,7 @@ mod tests {
     #[test]
     fn parses_reply_with_omitted_default_fields() {
         let payload = r#"{"id":"a53e8b13-f0ce-4091-b031-076fdfcbd17c",
-            "name":"Android device (FileDrop)","port":45998,
+            "name":"Android device (mvFile)","port":45998,
             "fingerprint":"6a003cb8c95a2cda771348ec08245cb02f30bd73f19a6ab4ab0cc41cad220806"}"#;
         let reply: DiscoveryReply = serde_json::from_str(payload).unwrap();
         assert_eq!(reply.magic, DISCOVERY_REPLY_MAGIC);

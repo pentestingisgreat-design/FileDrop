@@ -1,6 +1,6 @@
 //! TLS identity generation and certificate fingerprint pinning.
 //!
-//! FileDrop does not use a public CA. Each device generates a self-signed
+//! mvFile does not use a public CA. Each device generates a self-signed
 //! certificate once and publishes its SHA-256 fingerprint over local discovery.
 //! Clients pin that fingerprint for every connection, which prevents a
 //! man-in-the-middle from substituting a different certificate even though the
@@ -76,14 +76,14 @@ fn generate_pem() -> Result<(String, String)> {
     let key_pair =
         KeyPair::generate().map_err(|e| Error::security(format!("key generation failed: {e}")))?;
     let mut params = CertificateParams::new(vec![
-        "filedrop.local".to_string(),
+        "mvfile.local".to_string(),
         "localhost".to_string(),
         "127.0.0.1".to_string(),
     ])
     .map_err(|e| Error::security(format!("certificate parameters failed: {e}")))?;
     params
         .distinguished_name
-        .push(DnType::CommonName, "FileDrop Device");
+        .push(DnType::CommonName, "mvFile Device");
     let cert = params
         .self_signed(&key_pair)
         .map_err(|e| Error::security(format!("certificate signing failed: {e}")))?;

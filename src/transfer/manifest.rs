@@ -263,7 +263,7 @@ mod tests {
 
     #[test]
     fn rejects_missing_paths() {
-        assert!(build_manifest(&[PathBuf::from("/nonexistent/filedrop-test")], "me").is_err());
+        assert!(build_manifest(&[PathBuf::from("/nonexistent/mvfile-test")], "me").is_err());
     }
 
     #[test]

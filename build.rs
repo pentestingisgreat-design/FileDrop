@@ -4,7 +4,7 @@
 //! Android builds are unaffected.
 
 fn main() {
-    println!("cargo:rerun-if-changed=packaging/windows/filedrop.ico");
+    println!("cargo:rerun-if-changed=packaging/windows/mvfile.ico");
 
     #[cfg(windows)]
     embed_windows_resources();
@@ -22,15 +22,15 @@ fn embed_windows_resources() {
     let version = std::env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "0.0.0".to_string());
     let mut resource = winresource::WindowsResource::new();
     resource
-        .set_icon("packaging/windows/filedrop.ico")
-        .set("ProductName", "FileDrop")
+        .set_icon("packaging/windows/mvfile.ico")
+        .set("ProductName", "mvFile")
         .set(
             "FileDescription",
-            "FileDrop - local network and tailnet file transfer",
+            "mvFile - direct file transfer for Windows, Linux and Android",
         )
-        .set("CompanyName", "FileDrop contributors")
+        .set("CompanyName", "mvFile contributors")
         .set("LegalCopyright", "MIT licensed")
-        .set("OriginalFilename", "filedrop.exe")
+        .set("OriginalFilename", "mvfile.exe")
         .set("FileVersion", &version)
         .set("ProductVersion", &version);
 

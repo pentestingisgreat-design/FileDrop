@@ -1,4 +1,4 @@
-//! FileDrop: local network file sharing and Downloads organization.
+//! mvFile: local network file sharing and Downloads organization.
 
 pub mod app;
 pub mod config;

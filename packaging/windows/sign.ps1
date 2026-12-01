@@ -1,7 +1,7 @@
 # Sign Windows build artifacts with the project's Authenticode certificate.
 #
 # Usage (from the repository root):
-#   powershell -File packaging/windows/sign.ps1 target\release\filedrop.exe
+#   powershell -File packaging/windows/sign.ps1 target\release\mvfile.exe
 #
 # Requires WINDOWS_SIGNING_PFX_BASE64 and WINDOWS_SIGNING_PFX_PASSWORD in the
 # environment. The certificate is a self-signed project certificate: it proves
@@ -21,7 +21,7 @@ if (-not $env:WINDOWS_SIGNING_PFX_BASE64) {
     exit 0
 }
 
-$pfx = Join-Path $env:RUNNER_TEMP "filedrop-signing.pfx"
+$pfx = Join-Path $env:RUNNER_TEMP "mvfile-signing.pfx"
 [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_SIGNING_PFX_BASE64))
 
 $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction SilentlyContinue |
@@ -39,7 +39,7 @@ foreach ($file in $Files) {
 
     $signature = Get-AuthenticodeSignature $file
     if (-not $signature.SignerCertificate) { throw "$file has no Authenticode signature" }
-    if ($signature.SignerCertificate.Subject -notmatch "CN=FileDrop contributors") {
+    if ($signature.SignerCertificate.Subject -notmatch "CN=mvFile contributors") {
         throw "$file was signed by an unexpected certificate: $($signature.SignerCertificate.Subject)"
     }
     Write-Host "signed $file by $($signature.SignerCertificate.Subject) (status: $($signature.Status))"

@@ -1,6 +1,6 @@
 # Compatibility matrix
 
-FileDrop 1.0 uses one protocol ([specification](PROTOCOL.md)). This matrix records
+mvFile 1.0 uses one protocol ([specification](PROTOCOL.md)). This matrix records
 what was actually executed, not what the code is expected to do.
 
 | Sender | Receiver | Direction | Evidence | Result |

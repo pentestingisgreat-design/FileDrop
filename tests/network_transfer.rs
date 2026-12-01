@@ -7,11 +7,11 @@ use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use filedrop::config::Config;
-use filedrop::network::client::{TransferClient, UploadContext};
-use filedrop::network::server::{start_server_with_history, ReceiverState, RunningServer};
-use filedrop::network::tls::load_or_create_identity;
-use filedrop::transfer::{new_handle, prepare_send, send_prepared, FileEntry, SendStatus};
+use mvfile::config::Config;
+use mvfile::network::client::{TransferClient, UploadContext};
+use mvfile::network::server::{start_server_with_history, ReceiverState, RunningServer};
+use mvfile::network::tls::load_or_create_identity;
+use mvfile::transfer::{new_handle, prepare_send, send_prepared, FileEntry, SendStatus};
 
 struct Harness {
     _root: tempfile::TempDir,
@@ -87,7 +87,7 @@ impl Harness {
                 .state
                 .sessions_snapshot()
                 .into_iter()
-                .filter(|s| s.status == filedrop::network::server::SessionStatus::Pending)
+                .filter(|s| s.status == mvfile::network::server::SessionStatus::Pending)
                 .collect();
             if let Some(session) = pending.first() {
                 self.server.state.approve(&session.id).unwrap();
@@ -110,7 +110,7 @@ async fn pairing_is_required_for_transfers() {
         .create_session("invalid-token", "s", prepared.manifest.files)
         .await
         .unwrap_err();
-    assert!(matches!(err, filedrop::error::Error::Security(_)));
+    assert!(matches!(err, mvfile::error::Error::Security(_)));
     h.server.shutdown();
 }
 
@@ -168,7 +168,7 @@ async fn transfer_requires_receiver_approval() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn complete_transfer_verifies_and_places_file() {
     let h = harness(5).await;
-    let contents = b"FileDrop integration test payload";
+    let contents = b"mvFile integration test payload";
     let source = h.write_source("payload.bin", contents);
     let prepared = prepare_send(&[source], "sender-test").unwrap();
     let progress = new_handle("receiver");
@@ -185,7 +185,7 @@ async fn complete_transfer_verifies_and_places_file() {
     let views = h.server.state.sessions_snapshot();
     assert_eq!(
         views[0].status,
-        filedrop::network::server::SessionStatus::Completed
+        mvfile::network::server::SessionStatus::Completed
     );
     assert!(h.history_path.exists());
     let history = fs::read_to_string(&h.history_path).unwrap();
@@ -235,7 +235,7 @@ async fn integrity_failure_leaves_no_file() {
     let views = h.server.state.sessions_snapshot();
     assert_eq!(
         views[0].status,
-        filedrop::network::server::SessionStatus::Failed
+        mvfile::network::server::SessionStatus::Failed
     );
     h.server.shutdown();
 }
@@ -325,7 +325,7 @@ async fn cancellation_mid_transfer_is_recorded() {
     let views = h.server.state.sessions_snapshot();
     assert_eq!(
         views[0].status,
-        filedrop::network::server::SessionStatus::Cancelled
+        mvfile::network::server::SessionStatus::Cancelled
     );
     assert!(!h.receive_dir.join("big.bin").exists());
     h.server.shutdown();

@@ -158,7 +158,7 @@ pub fn default_downloads_dir() -> PathBuf {
 }
 
 pub fn default_receive_dir() -> PathBuf {
-    default_downloads_dir().join("FileDrop")
+    default_downloads_dir().join("mvFile")
 }
 
 impl Config {
@@ -201,8 +201,8 @@ impl Config {
 
     fn to_toml_with_header(&self) -> Result<String> {
         let header = "\
-# FileDrop configuration
-# Edit this file, then restart FileDrop to apply network or path changes.
+# mvFile configuration
+# Edit this file, then restart mvFile to apply network or path changes.
 # Paths must be absolute. \"/\" is not a valid destination.
 ";
         Ok(format!("{header}\n{}", toml::to_string_pretty(self)?))
@@ -370,7 +370,7 @@ mod tests {
     #[test]
     fn default_receive_dir_sits_inside_downloads() {
         let cfg = Config::default();
-        assert_eq!(cfg.receive_dir, cfg.downloads_dir.join("FileDrop"));
+        assert_eq!(cfg.receive_dir, cfg.downloads_dir.join("mvFile"));
     }
 
     #[test]

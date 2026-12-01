@@ -17,7 +17,7 @@ cargo build --release --locked
 Result: **90 unit tests + 8 integration tests passed**, plus a Tailscale
 end-to-end test that binds the receiver to the machine's real tailnet address
 and is skipped automatically when no tailnet is present. `clippy` clean; release
-binary built at `target/release/filedrop`.
+binary built at `target/release/mvfile`.
 
 Windows and Android results are reported separately: Windows is built and tested
 in CI on `windows-latest` (compilation, unit tests, release build, version
@@ -62,7 +62,7 @@ workflow rejects a debug-signed APK.
 
 ## Instrumentation tests (real sockets)
 
-`android/app/src/androidTest/java/com/filedrop/app/InteropTest.kt` runs the
+`android/app/src/androidTest/java/com/mvfile/app/InteropTest.kt` runs the
 production repository, TLS server/client, pairing, approval, hashing and
 placement code.
 
@@ -70,18 +70,18 @@ placement code.
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 adb install -r android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell am instrument -w \
-  -e class 'com.filedrop.app.InteropTest#selfInterop' \
-  com.filedrop.app.test/androidx.test.runner.AndroidJUnitRunner
+  -e class 'com.mvfile.app.InteropTest#selfInterop' \
+  com.mvfile.app.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 Result: `OK (1 test)`. A file sent through pinned TLS to the same Android
 receiver was approved, SHA-256 verified, and written to
-`Android/data/com.filedrop.app/files/Download/FileDrop/` (the destination in
+`Android/data/com.mvfile.app/files/Download/mvFile/` (the destination in
 effect at the time of that run). The test now reads the file back from public
-`Downloads/FileDrop/` via MediaStore.
+`Downloads/mvFile/` via MediaStore.
 
 Not yet re-run on a device since the storage change: placement into public
-`Downloads/FileDrop/` and into a user-chosen SAF folder are covered by code and
+`Downloads/mvFile/` and into a user-chosen SAF folder are covered by code and
 JVM tests only. `:app:compileDebugAndroidTestKotlin` passes.
 
 ### Android → Linux
@@ -91,7 +91,7 @@ The Linux receiver used the production Rust modules through
 
 ```
 RECEIVER_READY {"addr":"0.0.0.0:45998","code":"AHMGWM", ...}
-APPROVED 6334bd5e-... from sdk_gphone64_x86_64 (FileDrop)
+APPROVED 6334bd5e-... from sdk_gphone64_x86_64 (mvFile)
 RESULT {"bytes":56,"files_done":2,"files_total":2,"status":"completed", ...}
 ```
 
@@ -129,16 +129,16 @@ Android↔Android result above is same-device loopback, not a two-device pass.
 These need the real Windows machine; CI only proves the source compiles, the unit
 suite passes and the installer builds.
 
-1. `filedrop --check-config` prints the Wi-Fi address (`192.168.10.11` in the
+1. `mvfile --check-config` prints the Wi-Fi address (`192.168.10.11` in the
    reported setup) as the first LAN address, with the VirtualBox adapter absent.
 2. Send from Windows to Android on the same Wi-Fi: Android appears labelled
    `LAN`, transfer completes, received file hash matches.
 3. Send from Android to Windows: the header shows the Wi-Fi address and port, the
-   pairing code is accepted, the transfer lands in `Downloads\FileDrop`.
+   pairing code is accepted, the transfer lands in `Downloads\mvFile`.
 4. With the VirtualBox host-only adapter enabled, receiving still works through
    Wi-Fi (the regression that motivated this build).
 5. Disable Wi-Fi, re-enable it, wait ~15 s: the header updates and a new transfer
-   succeeds without restarting FileDrop.
+   succeeds without restarting mvFile.
 6. Decline the installer's firewall step once: Windows prompts on first receive;
    allow on private networks and confirm the transfer works.
 7. Switch the Wi-Fi profile to Public: receiving is blocked by the firewall rule
@@ -157,7 +157,7 @@ The example harness is part of the repository:
 
 ```bash
 cargo build --example interop
-./target/debug/examples/interop receive --port 45998 --dir /tmp/filedrop-rx
+./target/debug/examples/interop receive --port 45998 --dir /tmp/mvfile-rx
 ./target/debug/examples/interop send \
   --addr 192.168.1.20:45998 \
   --fingerprint <printed 64-hex> --code <printed code> \

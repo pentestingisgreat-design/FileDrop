@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "FileDrop"
+rootProject.name = "mvFile"
 include(":app")

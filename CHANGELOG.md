@@ -1,8 +1,43 @@
 # Changelog
 
-All notable changes to FileDrop are documented here. The format follows
+All notable changes to mvFile are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Changed
+
+- Renamed the product from FileDrop to **mvFile** across every platform. The
+  Linux/Windows executable is now `mvfile` (`mvfile.exe`), the crate and library
+  are `mvfile`, configuration lives in `~/.config/mvfile` / `%APPDATA%\mvfile`,
+  state in `~/.local/share/mvfile`, and downloads are received into
+  `Downloads/mvFile`. The Android app is labelled mvFile and its Kotlin
+  namespace is `com.mvfile.app`.
+- New visual identity: an abstract three-node "m" mark in blue on a dark tile,
+  used for the Windows icon, Linux icon, Android launcher, notification and
+  in-app header, plus a matching repository banner. The TUI accent and the
+  Android colour scheme moved from teal to blue.
+- GitHub repository, release artifact naming, documentation, installer,
+  Start Menu entry, Windows version resource and Linux desktop entry all use the
+  new name.
+
+### Migration
+
+- On first start, mvFile moves the previous FileDrop configuration and data
+  directories into place, preserving the TLS identity (and with it existing
+  pairings), transfer history, organizer journal and settings.
+- The Windows installer removes the old per-user program folder, `PATH` entry
+  and firewall rule, while keeping the same Setup `AppId` so it upgrades the
+  existing installation.
+- Android keeps the `com.filedrop.app` application id, the signing key, the
+  device-identity preferences file and the notification channel id so an
+  installed copy upgrades in place and peers keep their pinned certificate.
+  Settings and the organizer journal are copied into the renamed preference
+  files on first run, and pairing QR codes accept both `mvfile://` and the old
+  scheme.
+- The discovery magic strings on the wire (`FILEDROP_DISCOVER_V1`,
+  `FILEDROP_DEVICE_V1`) are unchanged so old and new clients still interoperate.
 
 ## [1.1.0] - 2026-11-30
 
@@ -16,7 +51,7 @@ All notable changes to FileDrop are documented here. The format follows
   by unicast discovery, listening on both LAN and tailnet addresses, `Tailscale`
   labels on discovered devices, and `tailscale_enabled` / `tailnet_peers`
   configuration.
-- `filedrop --check-config` now reports Tailscale status and addresses.
+- `mvfile --check-config` now reports Tailscale status and addresses.
 - Windows CI job and Windows release artifacts in the release workflow, with
   Authenticode signing of both the executable and the installer.
 - The installer can create the Windows Firewall rule for private networks, so a
@@ -69,8 +104,8 @@ First public release. Linux and Android clients that speak one protocol.
 - SHA-256 verification of every received file before final placement, with
   collision-safe naming that never overwrites.
 - User-selectable receive folder on Android: any storage-access-framework
-  folder, or public `Downloads/FileDrop` by default.
-- Linux receives into `~/Downloads/FileDrop` (XDG-aware) so files are visible
+  folder, or public `Downloads/mvFile` by default.
+- Linux receives into `~/Downloads/mvFile` (XDG-aware) so files are visible
   in a normal file manager.
 - Downloads organizer: read-only scan, category preview, collision-safe moves,
   append-only journal and undo. Never deletes files.
@@ -88,4 +123,4 @@ First public release. Linux and Android clients that speak one protocol.
 - Transfers cannot resume after interruption.
 - Windows and macOS clients do not exist.
 
-[1.0.0]: https://github.com/pentestingisgreat-design/FileDrop/releases/tag/v1.0.0
+[1.0.0]: https://github.com/pentestingisgreat-design/mvFile/releases/tag/v1.0.0

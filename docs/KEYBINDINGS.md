@@ -1,6 +1,6 @@
 # Keyboard Reference
 
-FileDrop is keyboard-only. The footer always shows the keys for the current
+mvFile is keyboard-only. The footer always shows the keys for the current
 screen; `?` or `F1` opens the scrollable in-app reference.
 
 ## Global

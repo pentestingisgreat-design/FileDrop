@@ -1,6 +1,6 @@
 # Security Documentation
 
-FileDrop is a local-network utility. It is designed to be safe by default on a
+mvFile is a local-network utility. It is designed to be safe by default on a
 trusted-or-semi-trusted LAN, not to replace an internet-facing file server.
 
 ## Scope and trust model
@@ -26,17 +26,17 @@ trusted-or-semi-trusted LAN, not to replace an internet-facing file server.
   link-local; IPv6 unique-local is also accepted when present).
 - Discovery uses UDP broadcast on the local subnet. Responses from non-local
   source addresses are ignored.
-- FileDrop never binds `0.0.0.0` and never requests a public port mapping. It does
+- mvFile never binds `0.0.0.0` and never requests a public port mapping. It does
   not use UPnP, NAT traversal or a relay.
 
-If a machine has only a public address, FileDrop's interface validation refuses
+If a machine has only a public address, mvFile's interface validation refuses
 it rather than exposing the receiver.
 
 ## Encrypted, authenticated transport
 
 - TLS 1.2/1.3 via Rustls with the `ring` provider. No OpenSSL dependency.
 - A self-signed certificate and private key are generated on first use and stored
-  under `~/.local/share/filedrop/identity/`; the key is written with mode `0600`.
+  under `~/.local/share/mvfile/identity/`; the key is written with mode `0600`.
 - The SHA-256 fingerprint of the certificate is advertised over discovery. The
   client **pins exactly that fingerprint** for the TLS handshake and rejects any
   other certificate, including a valid public CA certificate.
@@ -74,7 +74,7 @@ configurable.
 - Each manifest entry declares a relative path, size, and lower-case SHA-256.
 - The server validates every path, size and digest, rejects duplicate paths,
   enforces optional size limits, and caps manifests at 20,000 files.
-- Uploads stream to `receive_dir/.filedrop-tmp/<session-id>/<index>.part`.
+- Uploads stream to `receive_dir/.mvfile-tmp/<session-id>/<index>.part`.
 - The server hashes while writing, refuses more bytes than declared, requires the
   received size to match, and compares the final SHA-256 before placement.
 - Only after verification is the file moved into the receive directory. Existing
@@ -125,7 +125,7 @@ Downloads, and are never moved by the organizer.
 - Manifest count, path depth and component length are bounded.
 
 There is no explicit TCP connection or TLS-handshake rate limit; an attacker on
-the LAN can still attempt resource-exhaustion. Run FileDrop on a trusted network
+the LAN can still attempt resource-exhaustion. Run mvFile on a trusted network
 and use host firewall rules scoped to your LAN.
 
 ## Logging and privacy
@@ -145,7 +145,7 @@ and use host firewall rules scoped to your LAN.
   Pinning prevents silent substitution of the real receiver's certificate, but a
   determined relay attacker who obtains the pairing code (entered by the sender)
   and obtains receiver approval could relay a transfer. Verify the receiver's
-  identity/name when approving, and use FileDrop only on networks you trust.
+  identity/name when approving, and use mvFile only on networks you trust.
 - Sender names shown in approval prompts are self-asserted and not
   cryptographically bound to a long-term identity.
 - Pairing tokens live in memory and are lost when the receiver restarts.
@@ -158,4 +158,4 @@ and use host firewall rules scoped to your LAN.
 
 This is a standalone utility project without a hosted service. Report issues to
 the maintainer of the repository you obtained it from, including reproduction
-steps and the FileDrop version (`filedrop --version`).
+steps and the mvFile version (`mvfile --version`).

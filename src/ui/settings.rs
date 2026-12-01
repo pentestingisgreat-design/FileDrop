@@ -134,7 +134,7 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
     ]));
     toggle_lines.push(Line::from(""));
     toggle_lines.push(Line::from(Span::styled(
-        "Press s to save preferences. Network, path and limit changes require a restart of FileDrop.",
+        "Press s to save preferences. Network, path and limit changes require a restart of mvFile.",
         Style::new().fg(MUTED),
     )));
     toggle_lines.push(Line::from(""));
