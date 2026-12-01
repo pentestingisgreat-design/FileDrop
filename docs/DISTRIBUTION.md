@@ -31,10 +31,10 @@ Still needed:
 
 ## crates.io
 
-The crate name `mvfile` was unregistered on crates.io as of 2026-11-29, and
-`cargo install --path . --locked` already works locally, so publishing is mostly
-metadata work: repository URL, a `publish` guard if desired, and a release
-checklist entry so the crate version tracks the tag.
+`cargo install --path . --locked` already works locally, so publishing is
+mostly metadata work: claim the `mvfile` crate name on crates.io, set the
+repository URL, add a `publish` guard if desired, and record the crate version
+in the release checklist so it tracks the tag.
 
 Caveat: `cargo install mvfile` would install only the Linux TUI, not the
 Android app, and crates.io versions cannot be deleted, only yanked. Publish only

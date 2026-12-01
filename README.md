@@ -109,10 +109,6 @@ release publishes a `SHA256SUMS.txt` next to the artifacts.
 | Windows 10/11 x86_64 | `mvFile-<version>-windows-x86_64-setup.exe` (per-user installer) or `mvFile-<version>-windows-x86_64.zip` (portable) |
 | Android 8.0+ | `mvFile-<version>-android.apk` |
 
-The release currently online is 1.1.0, published before the rename; its files
-still use the former `FileDrop-1.1.0-…` names and remain valid downloads. Builds
-from this tree produce `mvFile-…` artifacts.
-
 The Windows executable and installer are Authenticode-signed with the project's
 own certificate (`CN=mvFile contributors`). Because that certificate is
 self-signed rather than commercially trusted, SmartScreen still warns on first

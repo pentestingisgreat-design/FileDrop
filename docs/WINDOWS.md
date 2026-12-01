@@ -109,10 +109,6 @@ If you own such a certificate, replace `WINDOWS_SIGNING_PFX_BASE64` and
 `WINDOWS_SIGNING_PFX_PASSWORD` in the repository secrets and the existing
 `packaging/windows/sign.ps1` step will use it unchanged.
 
-The 1.1.0 artifacts still published on the releases page predate the rename and
-are signed by the same project certificate under its former subject,
-`CN=FileDrop contributors`. Builds from this tree use `CN=mvFile contributors`.
-
 Check the signature yourself with:
 
 ```powershell
