@@ -43,6 +43,9 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 PrivilegesRequired=lowest
+; Always use DefaultDirName, even when upgrading a pre-rename install that lived
+; in Programs\FileDrop, so the new executable lands in Programs\mvFile.
+UsePreviousAppDir=no
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
@@ -132,24 +135,26 @@ end;
 
 procedure AddFirewallRule;
 begin
-  RunElevated(ExpandConstant('{sys}\netsh.exe'),
-    'advfirewall firewall add rule name="mvFile" dir=in action=allow program="' +
-    ExpandConstant('{app}\{#MyAppExeName}') + '" enable=yes profile=private');
+  { One elevation covers both the pre-rename rule removal and the new rule, so
+    the user sees a single UAC prompt. cmd /c lets netsh run both commands. }
+  RunElevated(ExpandConstant('{sys}\cmd.exe'),
+    '/c netsh advfirewall firewall delete rule name="FileDrop" >nul 2>&1 & ' +
+    'netsh advfirewall firewall add rule name="mvFile" dir=in action=allow program="' +
+    ExpandConstant('{app}\{#MyAppExeName}') + '" enable=yes profile=private >nul');
 end;
 
 procedure RemoveFirewallRule;
 begin
-  RunElevated(ExpandConstant('{sys}\netsh.exe'),
-    'advfirewall firewall delete rule name="mvFile"');
+  RunElevated(ExpandConstant('{sys}\cmd.exe'),
+    '/c netsh advfirewall firewall delete rule name="mvFile" >nul 2>&1 & ' +
+    'netsh advfirewall firewall delete rule name="FileDrop" >nul 2>&1');
 end;
 
 procedure RemoveLegacyState;
 begin
-  { The product used to be called FileDrop. Clean up the rule, PATH entry and
-    install directory it left behind so the old executable cannot keep running
-    as a receiver after the rename. }
-  RunElevated(ExpandConstant('{sys}\netsh.exe'),
-    'advfirewall firewall delete rule name="FileDrop"');
+  { The product used to be called FileDrop. Drop its PATH entries so the removed
+    executables cannot be launched from a terminal after the rename. The old
+    firewall rule is removed by AddFirewallRule, inside the same elevation. }
   RemoveFromPath(ExpandConstant('{localappdata}\Programs\FileDrop'));
   RemoveFromPath(ExpandConstant('{localappdata}\Programs\mvFile'));
 end;
